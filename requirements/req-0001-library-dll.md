@@ -2,7 +2,7 @@
 
 **Content type:** Project requirement
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Source:** Distribution of the WFC libraries (WFC planning MP-0010); the
 shared DLL contract of the WFC control libraries. Replaces part of the former
@@ -56,6 +56,13 @@ None.
 ## Implementation Record
 
 `src/wfccomdlg32.def`, `include/wfc/ocx/registration.hpp` and
-`include/wfc/ocx/class_factory.hpp`. The class id and ProgID of Microsoft were
-written from memory and are not yet checked against a Microsoft installation
-(`COMPATIBILITY.md`).
+`include/wfc/ocx/class_factory.hpp`.
+
+The class id {F9043C85-F6F2-101A-A3C9-08002B2F49FB} and the ProgID
+MSComDlg.CommonDialog.1 match the type library read from the installed
+`COMDLG32.OCX` 6.00.8169 (`evidence/reference/comdlg32-1.2-type-library.json`
+in WFC). Verified by `TC-0001`.
+
+Status set by the MP-0010 requirement triage of WFC
+(`planning/MP-0010-requirement-triage.md` in `Thewafflication/wfc`,
+2026-12-02).

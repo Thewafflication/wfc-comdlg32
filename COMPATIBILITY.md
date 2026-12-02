@@ -28,7 +28,6 @@ status is tracked in WFC until the behaviour moves into this library (see the
 ## Known gaps
 
 - Per-member behaviour is not measured yet.
-- The class id {F9043C85-F6F2-101A-A3C9-08002B2F49FB} and the ProgID MSComDlg.CommonDialog.1 were written from memory and are not yet checked against a Microsoft installation.
 - `DllGetClassObject` does not create controls yet; a program that creates the
   control through COM does not get one from this library (roadmap 0.7).
 
