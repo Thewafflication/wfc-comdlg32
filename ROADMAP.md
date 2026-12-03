@@ -1,5 +1,11 @@
 # wfc-comdlg32 roadmap
 
+**Planning update (2026-12-03):** The proposed
+[completion plan](COMPLETION-PLAN.md) controls the next milestones and
+increments. The older tracks and checklists below are historical context;
+verify their version and status claims against current evidence.
+
+
 Library: **Common Dialog** (`comdlg32.ocx`), the WFC replacement for `comdlg32.ocx`.
 Current version **0.6.3**, targeting **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**.
 

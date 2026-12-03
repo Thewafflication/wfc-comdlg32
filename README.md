@@ -1,5 +1,18 @@
 # wfc-comdlg32
 
+
+## Current compatibility status
+
+Version 0.6.3. The type table contains 69 members. WFC implements dialog
+behavior and ShowPrinter opens a Print dialog. The standalone COM factory
+provides table-driven objects; per-member compatibility and real foreign-
+client behavior remain unmeasured. COMPATIBILITY.md contradicts its own
+factory description.
+
+See the [completion plan](COMPLETION-PLAN.md) for milestones, increments,
+evidence and exit criteria. The plan is proposed; unchecked work and
+reference behavior are not yet verified.
+
 Common Dialog for WFC: the native replacement for `comdlg32.ocx` (library MSComDlg).
 
 - `src/comdlg32_tables.cpp` the member table of the control.
