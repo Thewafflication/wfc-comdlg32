@@ -2,15 +2,16 @@
 
 Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.2**.
 
-Written by hand from the documented members of the control.
+Generated from the type library of the installed `COMDLG32.OCX` (6.00.8169),
+retained in WFC as `evidence/reference/comdlg32-1.2-type-library.json`.
 
 ## Surface
 
 | Class | Members | Events | Table | Behaviour |
 | --- | ---: | ---: | --- | --- |
-| CommonDialog | 65 | 0 | listed | in the WFC evaluator |
+| CommonDialog | 69 | 0 | listed | in the WFC evaluator |
 
-1 class(es), 65 members and 0 events are in
+1 class(es), 69 members and 0 events are in
 the table. *Table* means the member exists with the Microsoft name, kind, type
 and dispatch id. *Behaviour* is implemented by the WFC evaluator and covered by
 its corpus and GUI tests (`TC-MP0006-*`, `TC-MP0002-corpus-*`); per-member behaviour

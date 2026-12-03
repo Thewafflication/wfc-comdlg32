@@ -1,6 +1,7 @@
 # wfc-comdlg32: Common Dialog (comdlg32.ocx, library MSComDlg).
 #
-# The member table is written by hand from the documented members.
+# The member table is generated from the type-library evidence
+# (scripts/New-UiControlTables.ps1 in WFC).
 # The table is built static by default; WFC_COMDLG32_SHARED builds it as
 # comdlg32.ocx so a program can load it at run time instead. The version is
 # the one in VERSION and is stamped into the DLL's version resource.
