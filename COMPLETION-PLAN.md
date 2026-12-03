@@ -9,7 +9,8 @@
 The type table contains 69 members. WFC implements dialog behavior and
 ShowPrinter opens a Print dialog. The standalone COM factory provides table-
 driven objects; per-member compatibility and real foreign-client behavior
-remain unmeasured. COMPATIBILITY.md contradicts its own factory description.
+remain unmeasured. The factory description has been reconciled with the
+implementation and DLL test.
 
 This plan defines proposed work, not a claim that compatibility has been
 measured. Scope changes and variances require the relevant owner decision.
@@ -25,10 +26,13 @@ change with requirements, tests and evidence updated together.
 
 - [ ] **M1.1** Confirm component and type-library versions and enumerate all
   members, types and dispatch IDs.
-- [ ] **M1.2** Reconcile class-factory statements with registration code and
+- [x] **M1.2** Reconcile class-factory statements with registration code and
   tests.
 - [ ] **M1.3** Publish behavior and hosting matrix with existing evidence and
   unknowns.
+
+**Progress:** See the [M1 evidence inventory](M1-EVIDENCE.md). The remaining
+unchecked work and scope decisions are open.
 
 **Exit:** All increments have linked evidence or an explicitly approved
 variance; the milestone status and remaining work are recorded.

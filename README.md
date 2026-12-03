@@ -6,12 +6,13 @@
 Version 0.6.3. The type table contains 69 members. WFC implements dialog
 behavior and ShowPrinter opens a Print dialog. The standalone COM factory
 provides table-driven objects; per-member compatibility and real foreign-
-client behavior remain unmeasured. COMPATIBILITY.md contradicts its own
-factory description.
+client behavior remain unmeasured. The standalone factory exposes table-driven
+objects without full dialog behavior.
 
 See the [completion plan](COMPLETION-PLAN.md) for milestones, increments,
-evidence and exit criteria. The plan is proposed; unchecked work and
-reference behavior are not yet verified.
+evidence and exit criteria; the [M1 evidence inventory](M1-EVIDENCE.md)
+records current requirements, tests and open baseline questions. The plan is
+proposed; unchecked work and reference behavior are not yet verified.
 
 Common Dialog for WFC: the native replacement for `comdlg32.ocx` (library MSComDlg).
 

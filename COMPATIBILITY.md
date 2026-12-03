@@ -29,8 +29,9 @@ status is tracked in WFC until the behaviour moves into this library (see the
 ## Known gaps
 
 - Per-member behaviour is not measured yet.
-- `DllGetClassObject` does not create controls yet; a program that creates the
-  control through COM does not get one from this library (roadmap 0.7).
+- COM-created objects expose the member table, but do not provide the full
+  control behavior of the WFC evaluator; see `src/registration.cpp` and
+  `tests/dll_check.h`.
 
 ## How it is checked
 
