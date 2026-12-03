@@ -9,7 +9,7 @@
 \begin{document}
 
 \def\TCID{TC-0002}
-\def\TCTitle{The member table lists named members of known kinds}
+\def\TCTitle{The member table matches the captured type library}
 \def\TCPurpose{%
   Verify the structure of the table that the evaluator and the DLL build
   the \texttt{CommonDialog} class from.}
@@ -24,7 +24,7 @@
   \texttt{TC-0002-comdlg32-tables} (in a parent project
   \texttt{wfc-comdlg32-TC-0002-comdlg32-tables}).}
 \def\TCTestTechnique{%
-  Structural check of every table row (exhaustive over the table).}
+  Structural and reference comparison of every table row.}
 
 \def\TCPreconditions{%
   The library and the test program are built (any build type, static or
@@ -48,6 +48,9 @@
       that it has at least one member.
     \item For every member check that the name is not empty and that the
       kind is one of \texttt{g}, \texttt{l}, \texttt{s} or \texttt{m}.
+    \item Compare the count, names, kinds, types, dispatch IDs and
+      parameters against the 69 rows captured from the reference type
+      library; require zero events.
     \item For every event check that the kind is \texttt{m}.
   \end{enumerate}}
 \def\TCExpectedResult{%

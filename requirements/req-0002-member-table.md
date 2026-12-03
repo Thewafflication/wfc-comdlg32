@@ -21,6 +21,8 @@ members lives in the WFC evaluator and is outside this requirement.
    non-empty name, and the kind of every member shall be one of `g` (get),
    `l` (let), `s` (set) or `m` (method).
 3. Every event the class lists shall be of kind `m`.
+4. The member names, kinds, types, dispatch IDs and parameter lists shall
+   match the captured MSComDlg 1.2 type library, including its zero events.
 
 The members the table stands for are the properties `Action`, `CancelError`,
 `Color`, `Copies`, `DefaultExt`, `DialogTitle`, `FileName`, `FileTitle`,
@@ -42,8 +44,10 @@ member or an unknown kind would make a control unusable.
 
 **References:** `TC-0002`
 
-The test checks the structure of the table. That each documented member is
-present with the right type is not yet checked here (`COMPATIBILITY.md`).
+The standalone test checks table structure and all 69 captured member
+signatures against `tests/comdlg32_reference.hpp`. The fixture records the
+source capture and its normalized SHA-256. This verifies the API table against
+the captured type library, not runtime behavior.
 
 ## Relationships
 

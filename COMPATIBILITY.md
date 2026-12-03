@@ -35,6 +35,11 @@ status is tracked in WFC until the behaviour moves into this library (see the
 
 ## How it is checked
 
+- `TC-0002` compares all 69 member names, kinds, types, dispatch IDs and
+  parameter lists, plus the absence of events, against the captured
+  6.00.8169 type-library fixture. This is a surface check, not a behavioral
+  comparison against the target component.
+
 - A C program (`tests/comdlg32_dll_test.c`) loads the DLL, checks its COM entry
   points and version resource, and registers and unregisters it.
 - A table test (`tests/comdlg32_tables_test.cpp`) checks the classes and the

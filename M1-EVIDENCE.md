@@ -9,7 +9,9 @@ The target is COMDLG32.OCX 6.1.98; the documented type-library capture is
 lists one class and 69 members. The WFC evaluator and standalone COM factory
 are separate paths: the latter creates table-driven IDispatch objects but does
 not yet implement functional dialogs. The DLL test covers creation and
-registration, not behavior parity with Microsoft controls.
+registration, not behavior parity with Microsoft controls. TC-0002 compares
+all 69 member signatures and zero events against a fixture derived from the
+recorded 6.00.8169 capture; it does not verify a 6.1.98 reference binary.
 
 ## Requirement inventory
 

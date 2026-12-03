@@ -2,6 +2,7 @@
 // every class lists named members of a known kind.
 
 #include <wfc/comdlg32/comdlg32.hpp>
+#include "comdlg32_reference.hpp"
 
 #include <cstddef>
 #include <cstdio>
@@ -29,12 +30,31 @@ int main() {
         const wfc::ui::ControlClass& entry = classes[i];
         expect(std::strcmp(entry.name, expected[i]) == 0, entry.name);
         expect(entry.member_count > 0U, "a class without members");
+        constexpr std::size_t kReferenceCount =
+            sizeof(kReferenceMembers) / sizeof(kReferenceMembers[0]);
+        expect(entry.member_count == kReferenceCount,
+               "member count differs from the reference");
+        expect(entry.event_count == 0U, "reference has no events");
         for (std::size_t m = 0; m < entry.member_count; ++m) {
             const wfc::ui::MemberRow& row = entry.members[m];
             expect(row.name != nullptr && row.name[0] != '\0',
                    "a nameless member");
             expect(std::strchr("glsm", row.kind) != nullptr,
                    "an unknown member kind");
+            if (m < kReferenceCount) {
+                const auto& reference = kReferenceMembers[m];
+                if (row.name == nullptr || row.type == nullptr ||
+                    row.parameters == nullptr ||
+                    std::strcmp(row.name, reference.name) != 0 ||
+                    row.kind != reference.kind ||
+                    std::strcmp(row.type, reference.type) != 0 ||
+                    row.id != reference.id ||
+                    std::strcmp(row.parameters, reference.parameters) != 0) {
+                    std::fprintf(stderr, "FAIL: reference member %zu: %s\n", m,
+                                 reference.name);
+                    ++failures;
+                }
+            }
         }
         for (std::size_t e = 0; e < entry.event_count; ++e) {
             expect(entry.events[e].kind == 'm',
