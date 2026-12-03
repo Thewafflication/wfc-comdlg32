@@ -9,8 +9,8 @@ of the former REQ-0304 (see `docs/id-map.md`).
 
 ## Scope
 
-A Win32 host with windows (Windows, or Wine). `ShowPrinter` and `ShowHelp`
-open no dialog yet and are outside this requirement.
+A Win32 host with windows (Windows, or Wine). `ShowHelp` opens no dialog yet
+and is outside this requirement.
 
 ## Requirement
 
@@ -24,11 +24,20 @@ open no dialog yet and are outside this requirement.
 3. When the user cancels and `CancelError` is true the control shall raise
    error 32755; when `CancelError` is false it shall raise no error and leave
    the properties unchanged.
+4. `ShowPrinter`, and assigning 5 to `Action`, shall open the Print dialog
+   (`PrintDlg`) with the program's `Printer` selected and the control's
+   `Flags` (the `cdlPD` values), `Copies`, `FromPage`, `ToPage`, `Min`, `Max`
+   and `Orientation`. When the user prints the control shall set `Copies`,
+   `FromPage`, `ToPage`, `Flags`, `Orientation` and, with `cdlPDReturnDC`,
+   `hDC`; when `PrinterDefault` is true (its default) the chosen printer
+   shall become the program's `Printer` with that number of copies and
+   orientation (WFC REQ-0321). Unlike Visual Basic 6, the system's default
+   printer is not changed.
 
 ## Known limits
 
-No printer dialog, no help launch, no hook or template flags, no multi-select
-file lists, and `hDC` is zero.
+No help launch, no hook or template flags, no multi-select file lists, and
+`hDC` is zero except after `ShowPrinter` with `cdlPDReturnDC`.
 
 ## Rationale
 
@@ -39,7 +48,8 @@ on.
 
 **Method:** Test (manual: the system dialogs are modal)
 
-**References:** `TC-0005`
+**References:** `TC-0005`. In WFC, `TC-REQ0321-print-to-pdf` prints a job
+chosen with `ShowPrinter` through "Microsoft Print to PDF".
 
 ## Relationships
 

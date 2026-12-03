@@ -11,7 +11,7 @@ part of the former REQ-0304 (see `docs/id-map.md`).
 
 A host with no window, and test scripts (`answer open|save <path>`,
 `answer color <number>`, `answer font Name,Size,Bold,Italic`,
-`answer <kind> cancel`). On a Win32 host with windows the system dialog runs
+`answer printer Name[,Copies[,Orientation]]`, `answer <kind> cancel`). On a Win32 host with windows the system dialog runs
 instead (`REQ-0006`).
 
 ## Requirement
@@ -24,7 +24,10 @@ instead (`REQ-0006`).
    with.
 3. A scripted `open` or `save` answer shall set `FileName` to the path and
    `FileTitle` to its file title (`REQ-0003`); a scripted `color` answer shall
-   set `Color`; a scripted `font` answer shall set the `Font*` properties.
+   set `Color`; a scripted `font` answer shall set the `Font*` properties; a
+   scripted `printer` answer shall stand for the printer chosen in the Print
+   dialog (`REQ-0006`), and a printer the program does not list leaves its
+   `Printer` unchanged.
 4. A dialog with no scripted answer, or with the answer `cancel`, shall be
    cancelled (`REQ-0004`).
 
@@ -37,7 +40,8 @@ unattended and be tested.
 
 **Method:** Test
 
-**References:** `TC-0003`, `TC-0004`
+**References:** `TC-0003`, `TC-0004`; in WFC, the corpus case
+`248-showprinter`.
 
 `TC-0003` checks items 1 and 2 on the rules; `TC-0004` checks items 3 and 4 in
 a running program.
