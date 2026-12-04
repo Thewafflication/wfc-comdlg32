@@ -3,11 +3,11 @@
 
 ## Current compatibility status
 
-Version 0.6.3. The type table contains 69 members. WFC implements dialog
-behavior and ShowPrinter opens a Print dialog. The standalone COM factory
-provides table-driven objects; per-member compatibility and real foreign-
-client behavior remain unmeasured. The standalone factory exposes table-driven
-objects without full dialog behavior.
+Version 0.6.4. Standalone COM applies the captured VB6 defaults and
+validation for `FilterIndex`, `MaxFileSize`, and `Orientation`.
+The type table contains 69 members. The WFC evaluator opens native
+dialogs, including the Print dialog. Standalone COM provides dispatch,
+property storage, and the validated property behavior above.
 
 See the [completion plan](COMPLETION-PLAN.md) for milestones, increments,
 evidence and exit criteria; the [M1 evidence inventory](M1-EVIDENCE.md)

@@ -32,6 +32,12 @@ library has no registration.
    not know an invented member name, and lets `DllCanUnloadNow` return `S_OK`
    after its release.
 
+5. The standalone `FilterIndex` and `MaxFileSize` properties shall return
+   16-bit integers, default to 0 and 260, and reject negative and nonpositive
+   values respectively with error 380. `Orientation` shall return the enum
+   as a 32-bit integer, default to 1, and accept only 1 or 2. A rejected
+   write shall leave the prior value intact.
+
 ## Rationale
 
 A program that loads the library at run time, or registers it with
@@ -54,6 +60,11 @@ A program that loads the library at run time, or registers it with
 None.
 
 ## Implementation Record
+
+The scalar property defaults and validation use the archived
+`control-probe-3/vb6-reference.txt` results from WFC. TC-0001 checks them
+through the standalone object's captured dispatch IDs.
+
 
 `src/wfccomdlg32.def`, `include/wfc/ocx/registration.hpp` and
 `include/wfc/ocx/class_factory.hpp`.

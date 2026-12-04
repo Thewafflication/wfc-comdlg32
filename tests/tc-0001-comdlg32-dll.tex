@@ -72,6 +72,9 @@
     \item Set \texttt{CancelError} to the long 4242 and read it back; invoke
       \texttt{ShowColor}; look up the name \texttt{NoSuchMemberAtAll}; release
       the object and the factory and call \texttt{DllCanUnloadNow}.
+    \item Invoke FilterIndex, MaxFileSize and Orientation through their
+      captured dispatch IDs. Check their types and defaults, a valid write,
+      and error 380 with the previous value retained after an invalid write.
   \end{enumerate}}
 \def\TCExpectedResult{%
   The program exits with code 0 and prints that exports, version and

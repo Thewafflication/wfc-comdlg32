@@ -13,6 +13,15 @@ registration, not behavior parity with Microsoft controls. TC-0002 compares
 all 69 member signatures and zero events against a fixture derived from the
 recorded 6.00.8169 capture; it does not verify a 6.1.98 reference binary.
 
+## Archived property evidence
+
+WFC's `evidence/reference/control-probe-3/vb6-reference.txt` records
+`FilterIndex` as 0 initially and after writing 0, with -1 rejected.
+It records `MaxFileSize` as 260 initially and rejects 0 and -1.
+`Orientation` starts at 1, accepts 1 or 2, and rejects other tested
+values. Each rejected case reports VB error 380. TC-0001 uses the
+captured dispatch IDs to check those defaults and write behavior in COM.
+
 ## Requirement inventory
 
 This list identifies existing records, not a claim of reference parity.
