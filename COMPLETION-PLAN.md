@@ -70,8 +70,11 @@ variance; the milestone status and remaining work are recorded.
   - [x] Verify direct standalone DLL class-factory creation for the
     `CommonDialog2` CLSID with the existing `CommonDialog` dispatch surface
     (`TC-0001`).
-  - [ ] Establish the Microsoft `CommonDialog2` registration mapping and
-    restoration semantics.
+  - [x] Inspect the Microsoft MSI and OCX registration records and verify
+    WFC's existing server restoration with TC-0001.
+    [Registration evidence](M1-EVIDENCE.md#619816-registration-evidence)
+  - [ ] Confirm the inferred Microsoft `CommonDialog2` registration
+    mapping and unregistration effects with a registry trace.
 - [ ] **M4.2** Test a Microsoft-typelib client and foreign hosting within the
   approved scope.
 - [ ] **M4.3** Run end-to-end WFC dialog programs and document unsupported

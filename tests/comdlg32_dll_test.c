@@ -11,6 +11,112 @@ static const struct wfc_check_class kClasses[] = {
 static const wchar_t kCommonDialog2Clsid[] =
     L"{8F0F480A-4366-4737-8265-2AD6FDAC8C31}";
 
+static wchar_t registry_sandbox[80];
+
+static void remove_registry_sandbox(void) {
+    if (RegOverridePredefKey(HKEY_CURRENT_USER, NULL) != ERROR_SUCCESS ||
+        RegDeleteTreeW(HKEY_CURRENT_USER, registry_sandbox) != ERROR_SUCCESS) {
+        fprintf(stderr, "FAIL: cannot remove test key %ls\n", registry_sandbox);
+        ExitProcess(1);
+    }
+}
+
+static void isolate_registry(void) {
+    GUID id;
+    wchar_t guid[39];
+    HKEY key = NULL;
+    DWORD disposition = 0;
+    LONG status;
+    if (CoCreateGuid(&id) != S_OK || StringFromGUID2(&id, guid, 39) == 0) {
+        wfc_check_fail("cannot generate a test key name", NULL);
+    }
+    swprintf(registry_sandbox, 80, L"WFC-comdlg32-TC-0001-%ls", guid);
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, registry_sandbox, 0, NULL,
+                        REG_OPTION_NON_VOLATILE, KEY_ALL_ACCESS, NULL, &key,
+                        &disposition) != ERROR_SUCCESS ||
+        disposition != REG_CREATED_NEW_KEY) {
+        wfc_check_fail("cannot create test key", registry_sandbox);
+    }
+    if (atexit(remove_registry_sandbox) != 0) {
+        RegCloseKey(key);
+        remove_registry_sandbox();
+        wfc_check_fail("cannot schedule cleanup for", registry_sandbox);
+    }
+    status = RegOverridePredefKey(HKEY_CURRENT_USER, key);
+    RegCloseKey(key);
+    if (status != ERROR_SUCCESS) {
+        wfc_check_fail("cannot redirect HKCU to", registry_sandbox);
+    }
+}
+
+static void seed_registry_text(const wchar_t* path, const wchar_t* name,
+                               const wchar_t* value) {
+    HKEY key = NULL;
+    LONG status;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, path, 0, NULL, 0, KEY_SET_VALUE,
+                        NULL, &key, NULL) != ERROR_SUCCESS) {
+        wfc_check_fail("cannot create fixture key", path);
+    }
+    status = RegSetValueExW(key, name, 0, REG_SZ, (const BYTE*)value,
+                           (DWORD)((wcslen(value) + 1) * sizeof(wchar_t)));
+    RegCloseKey(key);
+    if (status != ERROR_SUCCESS) {
+        wfc_check_fail("cannot seed fixture value", path);
+    }
+}
+
+static void check_registration_restoration(const wchar_t* path) {
+    static const wchar_t old_server[] = L"C:\\fixture\\OriginalComDlg32.ocx";
+    static const wchar_t old_threading[] = L"Both";
+    static const wchar_t alternate_server[] = L"C:\\fixture\\Alternate.ocx";
+    static const wchar_t library_path[] =
+        L"Software\\WFC\\Libraries\\comdlg32\\Server";
+    static const wchar_t server_format[] =
+        L"Software\\Classes\\CLSID\\%ls\\InprocServer32%ls";
+    wchar_t server_key[512];
+    wchar_t progid_key[512];
+    wchar_t alternate_key[512];
+    wchar_t registered_server[512];
+    HMODULE dll = LoadLibraryW(path);
+    wfc_check_entry reg = NULL;
+    wfc_check_entry unreg = NULL;
+    if (dll == NULL) {
+        wfc_check_fail("cannot load", path);
+    }
+    wfc_check_exports(dll, &reg, &unreg);
+    wfc_check_path(server_key, server_format, kClasses[0].ms_clsid, NULL);
+    wfc_check_path(alternate_key, server_format, kCommonDialog2Clsid, NULL);
+    wfc_check_path(progid_key, L"Software\\Classes\\%ls\\CLSID%ls",
+                   kClasses[0].ms_progid, NULL);
+    seed_registry_text(server_key, NULL, old_server);
+    seed_registry_text(server_key, L"ThreadingModel", old_threading);
+    seed_registry_text(alternate_key, NULL, alternate_server);
+    seed_registry_text(progid_key, NULL, kClasses[0].ms_clsid);
+
+    SetEnvironmentVariableW(L"WFC_REGISTER_MICROSOFT_IDS", L"1");
+    wfc_check_unregister = unreg;
+    if (reg() != S_OK || reg() != S_OK ||
+        !wfc_check_read(library_path, NULL, registered_server, 512U)) {
+        wfc_check_fail("cannot register twice over the fixture", path);
+    }
+    wfc_check_expect(server_key, NULL, registered_server);
+    wfc_check_expect(server_key, L"ThreadingModel", L"Apartment");
+    wfc_check_expect(alternate_key, NULL, alternate_server);
+    wfc_check_expect(progid_key, NULL, kClasses[0].ms_clsid);
+
+    if (unreg() != S_OK) {
+        wfc_check_fail("cannot unregister the fixture", path);
+    }
+    wfc_check_unregister = NULL;
+    wfc_check_expect(server_key, NULL, old_server);
+    wfc_check_expect(server_key, L"ThreadingModel", old_threading);
+    wfc_check_expect(alternate_key, NULL, alternate_server);
+    wfc_check_expect(progid_key, NULL, kClasses[0].ms_clsid);
+    wfc_check_removed(kClasses, sizeof(kClasses) / sizeof(kClasses[0]), 0);
+    puts("comdlg32: restored the prior Microsoft server and threading model");
+    FreeLibrary(dll);
+}
+
 static int property_equals(const VARIANT* value, VARTYPE type, long expected) {
     if (value->vt != type) {
         return 0;
@@ -115,15 +221,19 @@ static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
 }
 
 int main(int argc, char** argv) {
+    if (argc == 4) {
+        isolate_registry();
+    }
     int checked = wfc_check_dll(argc, argv, L"comdlg32", kClasses,
                                 sizeof(kClasses) / sizeof(kClasses[0]));
     if (checked != 0) {
         return checked;
     }
-    const wchar_t* path = wfc_check_widen(argv[1]);
+    wchar_t* path = wfc_check_widen(argv[1]);
     const wchar_t* factory_clsids[] = {
         kClasses[0].clsid, kClasses[0].ms_clsid, kCommonDialog2Clsid,
     };
+    check_registration_restoration(path);
     SetEnvironmentVariableW(L"WFC_REGISTER_MICROSOFT_IDS", L"0");
     for (size_t i = 0; i < sizeof(factory_clsids) / sizeof(factory_clsids[0]);
          ++i) {
@@ -134,5 +244,6 @@ int main(int argc, char** argv) {
         }
         check_properties(path, factory_clsids[i]);
     }
+    free(path);
     return 0;
 }

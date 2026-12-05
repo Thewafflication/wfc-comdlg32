@@ -27,18 +27,12 @@
 
 \def\TCPreconditions{%
   The library is built as a DLL (\texttt{WFC\_COMDLG32\_SHARED=ON}). The
-  registry of the current user holds neither
-  \texttt{Software\textbackslash WFC\textbackslash Libraries\textbackslash
-  comdlg32} nor the Microsoft class id of the control.}
+  current user can create a temporary test key in \texttt{HKCU}.}
 \def\TCEnvironment{%
-  Windows, x64 Debug, MSVC. The test writes only to the registry of the
-  current user (\texttt{HKCU}); it holds the CTest resource lock
-  \texttt{registry}.}
+  Windows, x64 Debug, MSVC. \texttt{RegOverridePredefKey} redirects
+  \texttt{HKCU} to a temporary key in the test process.}
 \def\TCAssumptions{%
-  If the library or the Microsoft class id is already registered for the
-  user, the corresponding registration check is skipped. A preexisting WFC
-  library registration makes the program exit with code 77 and CTest
-  reports the entire test as skipped.}
+  The test begins with a newly created, empty registry fixture.}
 
 \def\TCInputData{%
   The path of the DLL, the contents of \texttt{VERSION}, the contents of
@@ -51,8 +45,7 @@
   \texttt{\{8F0F480A-4366-4737-8265-2AD6FDAC8C31\}}; the property
   \texttt{CancelError} and the method \texttt{ShowColor}.}
 \def\TCInitialState{%
-  A clean registry for the library as under Preconditions; the program is
-  started fresh by CTest.}
+  CTest starts the program in a fresh process.}
 
 \def\TCProcedure{%
   \begin{enumerate}
@@ -66,9 +59,15 @@
       \texttt{DllRegisterServer}; read back the library key and the class
       and ProgID keys; call \texttt{DllUnregisterServer}; check that the
       keys are gone.
-    \item When no Microsoft class id is registered for the user, repeat step
-      3 with \texttt{WFC\_REGISTER\_MICROSOFT\_IDS=1} and also check the
-      Microsoft ProgID and class id.
+    \item Repeat step 3 with \texttt{WFC\_REGISTER\_MICROSOFT\_IDS=1} and
+      also check the Microsoft ProgID and class id.
+    \item Seed the existing Microsoft ProgID mapping, the original CLSID's
+      server path and threading model, and an alternate CLSID server. Call
+      \texttt{DllRegisterServer} twice with Microsoft IDs enabled. Check
+      that the original CLSID uses the WFC server and \texttt{Apartment},
+      then call \texttt{DllUnregisterServer} and check restoration of the
+      prior server path and threading model. Check the ProgID mapping and
+      alternate server after both operations.
     \item Set \texttt{WFC\_REGISTER\_MICROSOFT\_IDS=0} and ask
       \texttt{DllGetClassObject} for each of the three class IDs. For each,
       create an \texttt{IDispatch} object, check that aggregation is refused
@@ -92,8 +91,8 @@
   \texttt{DllCanUnloadNow} returns \texttt{S\_OK}. Any failure prints
   \texttt{FAIL:} and exits with code 1.}
 \def\TCPostConditions{%
-  The registry of the user is as before the test (the program unregisters
-  after a failure as well).}
+  The program resets the process registry override and removes its
+  temporary key on exit, including after an assertion failure.}
 
 \TCTemplate
 

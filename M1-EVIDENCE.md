@@ -39,7 +39,29 @@ CLSID and default `ICommonDialog` interface. Their default source interface
 interfaces. WFC registers `CommonDialog`. Under M4.1, TC-0001 verifies direct
 standalone DLL class-factory creation and shared dispatch behavior for
 `CommonDialog2`. Its Microsoft registration mapping and restoration
-semantics remain open.
+semantics are tracked under M4.1.
+
+## 6.1.98.16 registration evidence
+
+Read-only queries of the rollup MSI show a `SelfReg` row for
+`ComDlg32.ocx` and no `Class` or `ProgId` tables. The installer declares
+`CommonDialog2` as the alternate CLSID for `CommonDialog` in its ActiveX
+compatibility data. This inspection made no registry changes.
+
+The signed OCX's registration table at file offset `0x141e0` lists the
+alternate CLSID before the original. Their records at `0x140b8` and
+`0x14058` differ only in the CLSID pointer. Both use the `MSComDlg`
+prefix, the `CommonDialog` class name and the same ProgID version inputs.
+Disassembly of `DllRegisterServer` shows that it processes the table
+in order and sends both records to the same registry writer. This predicts
+that a successful fresh registration creates both CLSID records, with
+`MSComDlg.CommonDialog` and `MSComDlg.CommonDialog.1` ultimately pointing
+to the original CLSID. The OCX's unregister path visits both records.
+
+The installed 6.00.8169 control's 32-bit machine registration confirms
+the original CLSID and its two ProgIDs. The 6.1.98.16 forecast still needs
+a registration trace for fresh and preexisting keys. TC-0001 verifies
+WFC's own supported restoration case using an isolated HKCU fixture.
 
 ## Hosting and behavior inventory
 

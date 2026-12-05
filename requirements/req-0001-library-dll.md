@@ -87,6 +87,9 @@ The `CommonDialog2` CLSID and shared dispatch surface come from the
 COMDLG32.OCX 6.1.98.16 type library.
 [Reference evidence](../M1-EVIDENCE.md#6198-target-comparison)
 
+TC-0001 checks restoration of a prior server path and named
+`ThreadingModel` value after repeated registration in isolated HKCU.
+
 Status set by the MP-0010 requirement triage of WFC
 (`planning/MP-0010-requirement-triage.md` in `Thewafflication/wfc`,
 2026-12-02).

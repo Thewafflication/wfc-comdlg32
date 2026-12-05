@@ -32,8 +32,15 @@ The standalone DLL accepts the `CommonDialog2` CLSID
 `{8F0F480A-4366-4737-8265-2AD6FDAC8C31}` through `DllGetClassObject`.
 TC-0001 creates an `IDispatch` directly from each of the three supported
 CLSIDs and checks the same dispatch and property behavior for each.
-The Microsoft `CommonDialog2` registration mapping and restoration
-semantics remain open under M4.1.
+Static inspection of the Microsoft installer and OCX predicts a shared
+ProgID mapping that ultimately resolves to the original CLSID.
+Runtime confirmation remains open under M4.1.
+[Registration evidence](M1-EVIDENCE.md#619816-registration-evidence)
+
+TC-0001 verifies that opt-in WFC registration can replace an existing
+Microsoft server twice and restore the previous server path and
+`ThreadingModel` on unregister. It checks the existing ProgID mapping and
+the alternate CLSID server before and after restoration in isolated HKCU.
 
 The standalone COM object uses the property defaults and accepted or
 rejected writes recorded in WFC's `control-probe-3/vb6-reference.txt`.
