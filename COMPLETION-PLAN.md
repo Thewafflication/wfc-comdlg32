@@ -28,11 +28,13 @@ change with requirements, tests and evidence updated together.
   members, types and dispatch IDs.
 - [x] **M1.2** Reconcile class-factory statements with registration code and
   tests.
-- [ ] **M1.3** Publish behavior and hosting matrix with existing evidence and
+- [x] **M1.3** Publish behavior and hosting matrix with existing evidence and
   unknowns.
 
-**Progress:** See the [M1 evidence inventory](M1-EVIDENCE.md). The remaining
-unchecked work and scope decisions are open.
+**Progress:** The [M1 evidence inventory](M1-EVIDENCE.md) maps all 69 rows
+across scripted WFC, Win32 WFC and standalone COM. The installed 6.00.8169
+binary matches the archived MSComDlg 1.2 capture. Comparing the 6.1.98
+target remains open under M1.1.
 
 **Exit:** All increments have linked evidence or an explicitly approved
 variance; the milestone status and remaining work are recorded.

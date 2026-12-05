@@ -1,17 +1,41 @@
 # wfc-comdlg32: M1 evidence inventory
 
-**Status:** In progress; source and documentation review, 2026-12-03.
+**Status:** Hosting inventory complete. Target-version comparison open.
 
 ## Scope and evidence
 
-The target is COMDLG32.OCX 6.1.98; the documented type-library capture is
-6.00.8169. Their relationship and provenance need confirmation. The table
-lists one class and 69 members. The WFC evaluator and standalone COM factory
-are separate paths: the latter creates table-driven IDispatch objects but does
-not yet implement functional dialogs. The DLL test covers creation and
-registration, not behavior parity with Microsoft controls. TC-0002 compares
-all 69 member signatures and zero events against a fixture derived from the
-recorded 6.00.8169 capture; it does not verify a 6.1.98 reference binary.
+`TARGET` identifies COMDLG32.OCX 6.1.98. The installed
+`C:\Windows\SysWOW64\COMDLG32.OCX` reports file and product version
+6.00.8169. Its SHA-256 matches WFC's archived capture,
+`F9ECCA1F6718F7AB711E3F675DCE438930079CA8649F101FB41A93D85977149D`.
+The capture identifies MSComDlg 1.2, library ID
+`{F9043C88-F6F2-101A-A3C9-08002B2F49FB}`, and coclass ID
+`{F9043C85-F6F2-101A-A3C9-08002B2F49FB}`. The Microsoft registration
+ProgID is `MSComDlg.CommonDialog.1`.
+
+TC-0002 compares all 69 member signatures and zero events against
+[`comdlg32_reference.hpp`](tests/comdlg32_reference.hpp), derived from
+WFC's `evidence/reference/comdlg32-1.2-type-library.json`. The comparable
+6.1.98 binary and its type library remain open under M1.1.
+
+## Hosting and behavior inventory
+
+An accessor counts as one member row. The three hosts use the same
+captured member inventory. The test references identify covered behavior.
+
+| Members | Rows | Scripted WFC | WFC with a Win32 window | Standalone COM | Open comparison |
+| --- | ---: | --- | --- | --- | --- |
+| `FileName`, `FileTitle`, `DialogTitle`, `Filter`, `DefaultExt`, `InitDir`, `FilterIndex`, `MaxFileSize`, `ShowOpen`, `ShowSave` | 18 | TC-0003 helpers and TC-0004 scripted file results | TC-0005 manual Open and cancel scenario | TC-0001 validates `FilterIndex` and `MaxFileSize`. Other properties use generic storage. Methods acknowledge calls. | Microsoft modal file choices and cancel paths, including Save |
+| `Color`, `ShowColor` | 3 | TC-0004 scripted selection and cancellation | TC-0005 manual color scenario | Generic property storage and method acknowledgment | Microsoft color dialog behavior |
+| `FontName`, `FontSize`, `FontBold`, `FontItalic`, `FontStrikeThru`, `FontUnderLine`, `ShowFont` | 13 | TC-0003 font flags and answer parsing, TC-0004 scripted results | TC-0005 manual font scenario | Generic property storage and method acknowledgment | Microsoft font selection, font-kind errors and property results |
+| `Copies`, `FromPage`, `ToPage`, `Min`, `Max`, `Orientation`, `PrinterDefault`, `hDC`, `ShowPrinter` | 17 | Scripted printer answer in REQ-0005 | WFC `TC-REQ0321-print-to-pdf` exercises printing | TC-0001 validates seven print settings. `hDC` uses generic storage and the method acknowledges calls. | Microsoft printer selection, handle lifetime and cancel paths |
+| `HelpFile`, `HelpCommand`, `HelpKey`, `HelpContext`, `ShowHelp` | 9 | Evaluator acknowledges `ShowHelp` | Help launch is open in REQ-0006 | Generic property storage and method acknowledgment | Microsoft help behavior and error paths |
+| `Flags`, `CancelError`, `Action`, `_Action`, `AboutBox` | 9 | TC-0003 cancel and flag rules. TC-0004 exercises cancel through WFC dialog classes. | REQ-0006 covers Action and cancellation. AboutBox is listed in the table. | Generic property storage and method acknowledgment | Microsoft Action aliases, errors and AboutBox behavior |
+
+The captured control declares zero events. Standalone COM activation and
+registration round trips are verified by TC-0001. Persisted ActiveX state,
+foreign-container hosting and functional COM dialog calls remain open.
+TC-0004 exercises WFC's dialog classes without ActiveX persistence.
 
 ## Archived property evidence
 
@@ -45,7 +69,6 @@ for scope and the test index for actual execution paths.
 
 ## Remaining M1 work
 
-Complete the member-level and behavior-level matrix, identify reference
-fixtures and environment details, and resolve scope decisions in the
-[completion plan](COMPLETION-PLAN.md). A test ID in this inventory identifies
-an existing test; it does not imply that all associated behavior is verified.
+Obtain and compare the 6.1.98 target binary and type library. Modal
+reference fixtures and foreign-client verification are tracked in the
+[completion plan](COMPLETION-PLAN.md).

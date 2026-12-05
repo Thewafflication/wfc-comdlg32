@@ -22,7 +22,7 @@ status is tracked in WFC until the behaviour moves into this library (see the
 
 | Item | WFC | Microsoft |
 | --- | --- | --- |
-| ProgID and class id | `WFC.MSComDlg.<Class>`, a fixed UUID per class | `MSComDlg.<Class>`, the Microsoft class id |
+| ProgID and class id | `WFC.MSComDlg.CommonDialog`, `{CF6A2C7A-4FCB-5C54-9568-046A730724E8}` | `MSComDlg.CommonDialog.1`, `{F9043C85-F6F2-101A-A3C9-08002B2F49FB}` |
 | Selected by | the default | `WFC_REGISTER_MICROSOFT_IDS=1` (the previous server is saved and restored on unregister) |
 | COM creation | `DllGetClassObject` gives a class factory; the object is a table-driven IDispatch (properties stored, methods accepted) | n/a |
 
@@ -31,6 +31,8 @@ rejected writes recorded in WFC's `control-probe-3/vb6-reference.txt`.
 TC-0001 checks `FilterIndex`, `MaxFileSize`, `Orientation`, `FromPage`,
 `ToPage`, `Min`, `Max`, `Copies` and `PrinterDefault` by dispatch ID.
 The file dialog's normalization occurs when WFC opens the dialog.
+The [hosting matrix](M1-EVIDENCE.md#hosting-and-behavior-inventory) links
+the captured member inventory to each implementation and its tests.
 
 ## Known gaps
 
