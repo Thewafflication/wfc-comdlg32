@@ -1,6 +1,6 @@
 # wfc-comdlg32: M1 evidence inventory
 
-**Status:** Hosting inventory complete. Target-version comparison open.
+**Status:** M1 complete. The target adds a coclass tracked under M4.
 
 ## Scope and evidence
 
@@ -15,8 +15,29 @@ ProgID is `MSComDlg.CommonDialog.1`.
 
 TC-0002 compares all 69 member signatures and zero events against
 [`comdlg32_reference.hpp`](tests/comdlg32_reference.hpp), derived from
-WFC's `evidence/reference/comdlg32-1.2-type-library.json`. The comparable
-6.1.98 binary and its type library remain open under M1.1.
+WFC's `evidence/reference/comdlg32-1.2-type-library.json`.
+
+## 6.1.98 target comparison
+
+Microsoft's VB6 SP6 rollup contains COMDLG32.OCX 6.01.9816, identified in
+the manifest as 6.1.98.16. [Rollup download](https://www.microsoft.com/en-us/download/details.aspx?id=7030) · [File manifest](https://support.microsoft.com/en-us/servicing/os/windows-server/2020/04/description-of-the-cumulative-update-rollup-for-the-visual-basic-6-0-service-pack-6-runtime-extended)
+
+Authenticode verified both the MSI and extracted OCX. The OCX SHA-256 is
+`00B5AF20504FA3440EF3F9670A49963622D1A3557090E349F465746213761CEF`.
+
+The comparison extracted `.rsrc\TYPELIB\1` from each PE with 7-Zip and
+read the two `.tlb` files from 64-bit PowerShell using `LoadTypeLibEx` with
+`REGKIND_NONE`. It compared ordered `ICommonDialog` names, dispatch IDs,
+invocation kinds, return and parameter types, and flags. All 69 control
+rows and seven inherited `IUnknown`/`IDispatch` methods match. Both
+versions expose MSComDlg 1.2 with the same library ID, `CommonDialog`
+CLSID and default `ICommonDialog` interface. Their default source interface
+`ICommonDialogEvents` has zero methods.
+
+6.1.98.16 adds `CommonDialog2`, CLSID
+`{8F0F480A-4366-4737-8265-2AD6FDAC8C31}`, with the same default and source
+interfaces. WFC currently registers `CommonDialog`. Activation and runtime
+behavior for the added coclass remain open under M4.1.
 
 ## Hosting and behavior inventory
 
@@ -67,8 +88,7 @@ for scope and the test index for actual execution paths.
 | [REQ-0005](requirements/req-0005-scripted-answers.md) | Scripted answers stand for the choice of the user | TC-0003, TC-0004 |
 | [REQ-0006](requirements/req-0006-win32-system-dialogs.md) | The system dialogs on a Win32 host | TC-0005 |
 
-## Remaining M1 work
+## Work carried forward
 
-Obtain and compare the 6.1.98 target binary and type library. Modal
-reference fixtures and foreign-client verification are tracked in the
-[completion plan](COMPLETION-PLAN.md).
+Modal reference fixtures, the added class and foreign-client verification
+are tracked in the [completion plan](COMPLETION-PLAN.md).

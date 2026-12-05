@@ -4,6 +4,8 @@ Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.5
 
 Generated from the type library of the installed `COMDLG32.OCX` (6.00.8169),
 retained in WFC as `evidence/reference/comdlg32-1.2-type-library.json`.
+The 6.1.98.16 reference has the same `ICommonDialog` signatures and adds
+the `CommonDialog2` coclass. Its activation is tracked under M4.
 
 ## Surface
 
@@ -46,8 +48,8 @@ the captured member inventory to each implementation and its tests.
 
 - `TC-0002` compares all 69 member names, kinds, types, dispatch IDs and
   parameter lists, plus the absence of events, against the captured
-  6.00.8169 type-library fixture. This is a surface check, not a behavioral
-  comparison against the target component.
+  6.00.8169 type-library fixture. The target comparison covers the shared
+  interface separately. [Reference evidence](M1-EVIDENCE.md#6198-target-comparison)
 
 - A C program (`tests/comdlg32_dll_test.c`) loads the DLL, checks its COM entry
   points and version resource, and registers and unregisters it.

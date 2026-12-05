@@ -7,10 +7,10 @@ Version 0.6.5. Standalone COM applies the captured VB6 defaults and
 validation for `FilterIndex`, `MaxFileSize`, and the print settings
 `Orientation`, `FromPage`, `ToPage`, `Min`, `Max`, `Copies`, and
 `PrinterDefault`.
-The type table contains 69 member rows, checked against the MSComDlg 1.2
-capture from COMDLG32.OCX 6.00.8169. The WFC evaluator opens native dialogs,
+The 69 `ICommonDialog` member rows match COMDLG32.OCX 6.00.8169 and
+6.1.98.16. The newer reference also exposes a `CommonDialog2` coclass,
+whose activation remains open. The WFC evaluator opens native dialogs,
 including Print. Standalone COM provides dispatch and property storage.
-The 6.1.98 target comparison remains open.
 
 See the [completion plan](COMPLETION-PLAN.md) for milestones, increments,
 evidence and exit criteria; the [M1 evidence inventory](M1-EVIDENCE.md)
