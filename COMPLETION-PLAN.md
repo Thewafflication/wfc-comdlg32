@@ -67,6 +67,11 @@ variance; the milestone status and remaining work are recorded.
 
 - [ ] **M4.1** Verify Microsoft and WFC identifiers, activation and registry
   restoration.
+  - [x] Verify direct standalone DLL class-factory creation for the
+    `CommonDialog2` CLSID with the existing `CommonDialog` dispatch surface
+    (`TC-0001`).
+  - [ ] Establish the Microsoft `CommonDialog2` registration mapping and
+    restoration semantics.
 - [ ] **M4.2** Test a Microsoft-typelib client and foreign hosting within the
   approved scope.
 - [ ] **M4.3** Run end-to-end WFC dialog programs and document unsupported

@@ -36,8 +36,10 @@ CLSID and default `ICommonDialog` interface. Their default source interface
 
 6.1.98.16 adds `CommonDialog2`, CLSID
 `{8F0F480A-4366-4737-8265-2AD6FDAC8C31}`, with the same default and source
-interfaces. WFC currently registers `CommonDialog`. Activation and runtime
-behavior for the added coclass remain open under M4.1.
+interfaces. WFC registers `CommonDialog`. Under M4.1, TC-0001 verifies direct
+standalone DLL class-factory creation and shared dispatch behavior for
+`CommonDialog2`. Its Microsoft registration mapping and restoration
+semantics remain open.
 
 ## Hosting and behavior inventory
 
@@ -90,5 +92,5 @@ for scope and the test index for actual execution paths.
 
 ## Work carried forward
 
-Modal reference fixtures, the added class and foreign-client verification
-are tracked in the [completion plan](COMPLETION-PLAN.md).
+Modal reference fixtures, `CommonDialog2` registration and foreign-client
+verification are tracked in the [completion plan](COMPLETION-PLAN.md).

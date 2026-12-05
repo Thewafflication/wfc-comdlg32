@@ -5,7 +5,7 @@ Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.5
 Generated from the type library of the installed `COMDLG32.OCX` (6.00.8169),
 retained in WFC as `evidence/reference/comdlg32-1.2-type-library.json`.
 The 6.1.98.16 reference has the same `ICommonDialog` signatures and adds
-the `CommonDialog2` coclass. Its activation is tracked under M4.
+the `CommonDialog2` coclass.
 
 ## Surface
 
@@ -27,6 +27,13 @@ status is tracked in WFC until the behaviour moves into this library (see the
 | ProgID and class id | `WFC.MSComDlg.CommonDialog`, `{CF6A2C7A-4FCB-5C54-9568-046A730724E8}` | `MSComDlg.CommonDialog.1`, `{F9043C85-F6F2-101A-A3C9-08002B2F49FB}` |
 | Selected by | the default | `WFC_REGISTER_MICROSOFT_IDS=1` (the previous server is saved and restored on unregister) |
 | COM creation | `DllGetClassObject` gives a class factory; the object is a table-driven IDispatch (properties stored, methods accepted) | n/a |
+
+The standalone DLL accepts the `CommonDialog2` CLSID
+`{8F0F480A-4366-4737-8265-2AD6FDAC8C31}` through `DllGetClassObject`.
+TC-0001 creates an `IDispatch` directly from each of the three supported
+CLSIDs and checks the same dispatch and property behavior for each.
+The Microsoft `CommonDialog2` registration mapping and restoration
+semantics remain open under M4.1.
 
 The standalone COM object uses the property defaults and accepted or
 rejected writes recorded in WFC's `control-probe-3/vb6-reference.txt`.

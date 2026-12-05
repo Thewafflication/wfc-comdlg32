@@ -8,6 +8,9 @@ static const struct wfc_check_class kClasses[] = {
      L"MSComDlg.CommonDialog.1", L"{F9043C85-F6F2-101A-A3C9-08002B2F49FB}"},
 };
 
+static const wchar_t kCommonDialog2Clsid[] =
+    L"{8F0F480A-4366-4737-8265-2AD6FDAC8C31}";
+
 static int property_equals(const VARIANT* value, VARTYPE type, long expected) {
     if (value->vt != type) {
         return 0;
@@ -20,7 +23,7 @@ static int property_equals(const VARIANT* value, VARTYPE type, long expected) {
 
 /* Cases from WFC's control-probe-3/vb6-reference.txt. Test the captured
  * dispatch IDs directly so a client can call them without name lookup. */
-static void check_properties(const wchar_t* path) {
+static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
     typedef HRESULT(__stdcall * get_class_object)(REFCLSID, REFIID, void**);
     static const struct {
         DISPID id;
@@ -51,11 +54,11 @@ static void check_properties(const wchar_t* path) {
     }
     get = (get_class_object)(void*)GetProcAddress(dll, "DllGetClassObject");
     if (get == NULL ||
-        CLSIDFromString((LPOLESTR)kClasses[0].clsid, &clsid) != S_OK ||
+        CLSIDFromString((LPOLESTR)clsid_text, &clsid) != S_OK ||
         get(&clsid, &IID_IClassFactory, (void**)&factory) != S_OK ||
         factory->lpVtbl->CreateInstance(factory, NULL, &IID_IDispatch,
                                         (void**)&control) != S_OK) {
-        wfc_check_fail("cannot create CommonDialog", path);
+        wfc_check_fail("cannot create control for", clsid_text);
     }
     for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         VARIANT argument;
@@ -73,14 +76,16 @@ static void check_properties(const wchar_t* path) {
                                      NULL, NULL);
         if (hr != S_OK ||
             !property_equals(&result, cases[i].type, cases[i].initial)) {
-            wfc_check_fail("the captured property default differs in", path);
+            wfc_check_fail("the captured property default differs for",
+                           clsid_text);
         }
         argument.vt = VT_I4;
         argument.lVal = cases[i].accepted;
         if (control->lpVtbl->Invoke(control, id, &IID_NULL, 0,
                                     DISPATCH_PROPERTYPUT, &put, NULL, NULL,
                                     NULL) != S_OK) {
-            wfc_check_fail("a valid property value was refused in", path);
+            wfc_check_fail("a valid property value was refused for",
+                           clsid_text);
         }
         if (cases[i].type != VT_BOOL) {
             argument.lVal = cases[i].rejected;
@@ -88,8 +93,8 @@ static void check_properties(const wchar_t* path) {
                                          DISPATCH_PROPERTYPUT, &put, NULL,
                                          &exception, NULL);
             if (hr != DISP_E_EXCEPTION || (exception.scode & 0xFFFF) != 380) {
-                wfc_check_fail("invalid property did not raise error 380",
-                               path);
+                wfc_check_fail("invalid property did not raise error 380 for",
+                               clsid_text);
             }
             SysFreeString(exception.bstrSource);
             SysFreeString(exception.bstrDescription);
@@ -100,7 +105,8 @@ static void check_properties(const wchar_t* path) {
                                      NULL, NULL);
         if (hr != S_OK ||
             !property_equals(&result, cases[i].type, cases[i].accepted)) {
-            wfc_check_fail("the last accepted value was not kept in", path);
+            wfc_check_fail("the last accepted value was not kept for",
+                           clsid_text);
         }
     }
     control->lpVtbl->Release(control);
@@ -115,11 +121,18 @@ int main(int argc, char** argv) {
         return checked;
     }
     const wchar_t* path = wfc_check_widen(argv[1]);
-    checked = wfc_check_create(path, kClasses[0].clsid,
-                               L"CancelError", L"ShowColor");
-    if (checked != 0) {
-        return checked;
+    const wchar_t* factory_clsids[] = {
+        kClasses[0].clsid, kClasses[0].ms_clsid, kCommonDialog2Clsid,
+    };
+    SetEnvironmentVariableW(L"WFC_REGISTER_MICROSOFT_IDS", L"0");
+    for (size_t i = 0; i < sizeof(factory_clsids) / sizeof(factory_clsids[0]);
+         ++i) {
+        checked = wfc_check_create(path, factory_clsids[i], L"CancelError",
+                                   L"ShowColor");
+        if (checked != 0) {
+            return checked;
+        }
+        check_properties(path, factory_clsids[i]);
     }
-    check_properties(path);
     return 0;
 }

@@ -41,6 +41,11 @@ library has no registration.
    integers, start at zero and reject negative writes with error 380.
    `Copies` shall start at one and reject values below one with error 380.
    `PrinterDefault` shall return a Boolean that starts True.
+7. `DllGetClassObject` shall accept the `CommonDialog2` CLSID
+   `{8F0F480A-4366-4737-8265-2AD6FDAC8C31}` and provide the same `IDispatch`
+   surface and property behavior as the `CommonDialog` factory. This
+   contract applies to direct DLL calls. Registration is specified in
+   item 3.
 
 ## Rationale
 
@@ -77,6 +82,10 @@ The class id {F9043C85-F6F2-101A-A3C9-08002B2F49FB} and the ProgID
 MSComDlg.CommonDialog.1 match the type library read from the installed
 `COMDLG32.OCX` 6.00.8169 (`evidence/reference/comdlg32-1.2-type-library.json`
 in WFC). Verified by `TC-0001`.
+
+The `CommonDialog2` CLSID and shared dispatch surface come from the
+COMDLG32.OCX 6.1.98.16 type library.
+[Reference evidence](../M1-EVIDENCE.md#6198-target-comparison)
 
 Status set by the MP-0010 requirement triage of WFC
 (`planning/MP-0010-requirement-triage.md` in `Thewafflication/wfc`,

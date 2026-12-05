@@ -28,6 +28,14 @@ const wfc::registration::ComClass kClasses[] = {
      L"MSComDlg.CommonDialog.1"},
 };
 
+// COMDLG32.OCX 6.1.98.16 exposes this coclass with the CommonDialog
+// dispatch surface. Resolve it only inside the DLL's class-factory export.
+constexpr CLSID kCommonDialog2Clsid = {
+    0x8F0F480A,
+    0x4366,
+    0x4737,
+    {0x82, 0x65, 0x2A, 0xD6, 0xFD, 0xAC, 0x8C, 0x31}};
+
 // Defaults and accepted values from WFC's control-probe-3 capture.
 class CommonDialogBehaviour final : public wfc::com::Behaviour {
 public:
@@ -136,7 +144,13 @@ HRESULT __stdcall DllCanUnloadNow() {
 
 HRESULT __stdcall DllGetClassObject(REFCLSID clsid, REFIID iid, void** object) {
     const auto tables = wfc::ui::comdlg32_classes();
-    return wfc::com::get_class_object(clsid, iid, object, kClasses,
+    CLSID common_dialog{};
+    const CLSID* factory_clsid = &clsid;
+    if (IsEqualCLSID(clsid, kCommonDialog2Clsid)) {
+        CLSIDFromString(kClasses[0].ms_clsid, &common_dialog);
+        factory_clsid = &common_dialog;
+    }
+    return wfc::com::get_class_object(*factory_clsid, iid, object, kClasses,
                                       std::size(kClasses), tables.data(),
                                       tables.size(), make_behaviour);
 }
