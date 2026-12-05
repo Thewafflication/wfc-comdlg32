@@ -13,6 +13,7 @@
 #include <wfc/ocx/registration.hpp>
 #include "registration_info.hpp"
 
+#include <array>
 #include <iterator>
 #include <memory>
 
@@ -44,7 +45,9 @@ public:
             *error = converted == DISP_E_OVERFLOW ? 6 : 13;
             return E_FAIL;
         }
-        const long wanted = property->type == VT_I2 ? number.iVal : number.lVal;
+        const long wanted = property->type == VT_I2     ? number.iVal
+                            : property->type == VT_BOOL ? number.boolVal
+                                                        : number.lVal;
         if (wanted < property->minimum || wanted > property->maximum) {
             *error = 380;
             return E_FAIL;
@@ -62,6 +65,8 @@ public:
         result->vt = property->type;
         if (property->type == VT_I2) {
             result->iVal = static_cast<short>(property->value);
+        } else if (property->type == VT_BOOL) {
+            result->boolVal = property->value ? VARIANT_TRUE : VARIANT_FALSE;
         } else {
             result->lVal = property->value;
         }
@@ -70,6 +75,7 @@ public:
 
 private:
     struct Property {
+        const char* name;
         VARTYPE type;
         long value;
         long minimum;
@@ -77,21 +83,25 @@ private:
     };
 
     Property* find(const std::string& member) {
-        if (member == "filterindex") {
-            return &filter_index_;
-        }
-        if (member == "maxfilesize") {
-            return &max_file_size_;
-        }
-        if (member == "orientation") {
-            return &orientation_;
+        for (auto& property : properties_) {
+            if (member == property.name) {
+                return &property;
+            }
         }
         return nullptr;
     }
 
-    Property filter_index_{VT_I2, 0, 0, 32767};
-    Property max_file_size_{VT_I2, 260, 1, 32767};
-    Property orientation_{VT_I4, 1, 1, 2};
+    std::array<Property, 9> properties_{{
+        {"filterindex", VT_I2, 0, 0, 32767},
+        {"maxfilesize", VT_I2, 260, 1, 32767},
+        {"orientation", VT_I4, 1, 1, 2},
+        {"frompage", VT_I2, 0, 0, 32767},
+        {"topage", VT_I2, 0, 0, 32767},
+        {"min", VT_I2, 0, 0, 32767},
+        {"max", VT_I2, 0, 0, 32767},
+        {"copies", VT_I2, 1, 1, 32767},
+        {"printerdefault", VT_BOOL, VARIANT_TRUE, VARIANT_TRUE, VARIANT_FALSE},
+    }};
 };
 
 std::unique_ptr<wfc::com::Behaviour> make_behaviour(const char*) {

@@ -37,6 +37,10 @@ library has no registration.
    values respectively with error 380. `Orientation` shall return the enum
    as a 32-bit integer, default to 1, and accept only 1 or 2. A rejected
    write shall leave the prior value intact.
+6. Standalone `FromPage`, `ToPage`, `Min` and `Max` shall return 16-bit
+   integers, start at zero and reject negative writes with error 380.
+   `Copies` shall start at one and reject values below one with error 380.
+   `PrinterDefault` shall return a Boolean that starts True.
 
 ## Rationale
 

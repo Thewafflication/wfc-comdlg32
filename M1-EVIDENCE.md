@@ -22,6 +22,12 @@ It records `MaxFileSize` as 260 initially and rejects 0 and -1.
 values. Each rejected case reports VB error 380. TC-0001 uses the
 captured dispatch IDs to check those defaults and write behavior in COM.
 
+The same capture records zero defaults and rejects negative values for
+`FromPage`, `ToPage`, `Min` and `Max`. `Copies` starts at one and rejects
+zero and negative values. `PrinterDefault` starts True and accepts
+Boolean writes. TC-0001 verifies these property rules without a dialog
+or printer. Actual modal behavior remains separate.
+
 ## Requirement inventory
 
 This list identifies existing records, not a claim of reference parity.

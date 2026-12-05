@@ -8,6 +8,16 @@ static const struct wfc_check_class kClasses[] = {
      L"MSComDlg.CommonDialog.1", L"{F9043C85-F6F2-101A-A3C9-08002B2F49FB}"},
 };
 
+static int property_equals(const VARIANT* value, VARTYPE type, long expected) {
+    if (value->vt != type) {
+        return 0;
+    }
+    if (type == VT_BOOL) {
+        return value->boolVal == expected;
+    }
+    return (type == VT_I2 ? value->iVal : value->lVal) == expected;
+}
+
 /* Cases from WFC's control-probe-3/vb6-reference.txt. Test the captured
  * dispatch IDs directly so a client can call them without name lookup. */
 static void check_properties(const wchar_t* path) {
@@ -22,6 +32,12 @@ static void check_properties(const wchar_t* path) {
         {23, VT_I2, 0, 99, -1},   /* FilterIndex */
         {27, VT_I2, 260, 1, 0},   /* MaxFileSize */
         {36, VT_I4, 1, 2, 3},     /* Orientation */
+        {13, VT_I2, 0, 2, -1},    /* FromPage */
+        {14, VT_I2, 0, 3, -1},    /* ToPage */
+        {15, VT_I2, 0, 1, -1},    /* Min */
+        {16, VT_I2, 0, 5, -1},    /* Max */
+        {17, VT_I2, 1, 2, 0},     /* Copies */
+        {22, VT_BOOL, VARIANT_TRUE, VARIANT_FALSE, 0}, /* PrinterDefault */
     };
     HMODULE dll = LoadLibraryW(path);
     CLSID clsid;
@@ -55,9 +71,8 @@ static void check_properties(const wchar_t* path) {
         hr = control->lpVtbl->Invoke(control, id, &IID_NULL, 0,
                                      DISPATCH_PROPERTYGET, &none, &result,
                                      NULL, NULL);
-        if (hr != S_OK || result.vt != cases[i].type ||
-            (result.vt == VT_I2 ? result.iVal : result.lVal) !=
-                cases[i].initial) {
+        if (hr != S_OK ||
+            !property_equals(&result, cases[i].type, cases[i].initial)) {
             wfc_check_fail("the captured property default differs in", path);
         }
         argument.vt = VT_I4;
@@ -67,22 +82,24 @@ static void check_properties(const wchar_t* path) {
                                     NULL) != S_OK) {
             wfc_check_fail("a valid property value was refused in", path);
         }
-        argument.lVal = cases[i].rejected;
-        hr = control->lpVtbl->Invoke(control, id, &IID_NULL, 0,
-                                     DISPATCH_PROPERTYPUT, &put, NULL,
-                                     &exception, NULL);
-        if (hr != DISP_E_EXCEPTION || (exception.scode & 0xFFFF) != 380) {
-            wfc_check_fail("a rejected property value was not error 380", path);
+        if (cases[i].type != VT_BOOL) {
+            argument.lVal = cases[i].rejected;
+            hr = control->lpVtbl->Invoke(control, id, &IID_NULL, 0,
+                                         DISPATCH_PROPERTYPUT, &put, NULL,
+                                         &exception, NULL);
+            if (hr != DISP_E_EXCEPTION || (exception.scode & 0xFFFF) != 380) {
+                wfc_check_fail("invalid property did not raise error 380",
+                               path);
+            }
+            SysFreeString(exception.bstrSource);
+            SysFreeString(exception.bstrDescription);
+            SysFreeString(exception.bstrHelpFile);
         }
-        SysFreeString(exception.bstrSource);
-        SysFreeString(exception.bstrDescription);
-        SysFreeString(exception.bstrHelpFile);
         hr = control->lpVtbl->Invoke(control, id, &IID_NULL, 0,
                                      DISPATCH_PROPERTYGET, &none, &result,
                                      NULL, NULL);
-        if (hr != S_OK || result.vt != cases[i].type ||
-            (result.vt == VT_I2 ? result.iVal : result.lVal) !=
-                cases[i].accepted) {
+        if (hr != S_OK ||
+            !property_equals(&result, cases[i].type, cases[i].accepted)) {
             wfc_check_fail("the last accepted value was not kept in", path);
         }
     }

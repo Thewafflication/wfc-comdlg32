@@ -1,6 +1,6 @@
 # wfc-comdlg32: compatibility with comdlg32.ocx
 
-Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.4**.
+Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.5**.
 
 Generated from the type library of the installed `COMDLG32.OCX` (6.00.8169),
 retained in WFC as `evidence/reference/comdlg32-1.2-type-library.json`.
@@ -26,10 +26,11 @@ status is tracked in WFC until the behaviour moves into this library (see the
 | Selected by | the default | `WFC_REGISTER_MICROSOFT_IDS=1` (the previous server is saved and restored on unregister) |
 | COM creation | `DllGetClassObject` gives a class factory; the object is a table-driven IDispatch (properties stored, methods accepted) | n/a |
 
-The standalone COM object models `FilterIndex`, `MaxFileSize`, and
-`Orientation` using the property defaults and accepted or rejected writes
-recorded in WFC's `control-probe-3/vb6-reference.txt`. The file dialog's
-normalization of a zero filter index occurs when WFC opens the dialog.
+The standalone COM object uses the property defaults and accepted or
+rejected writes recorded in WFC's `control-probe-3/vb6-reference.txt`.
+TC-0001 checks `FilterIndex`, `MaxFileSize`, `Orientation`, `FromPage`,
+`ToPage`, `Min`, `Max`, `Copies` and `PrinterDefault` by dispatch ID.
+The file dialog's normalization occurs when WFC opens the dialog.
 
 ## Known gaps
 
