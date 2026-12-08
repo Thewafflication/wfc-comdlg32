@@ -15,6 +15,8 @@ FilterIndex | 0
 MaxFileSize | 260
 DialogTitle | empty String
 Color | 0
+Color | UInt32 | signed -2147483633 and unsigned 2147483663 both store 0x8000000F
+Color | UInt32 4294967295 rejected with 0x800A017C
 FontSize | 8
 Orientation | 1
 PrinterDefault | True

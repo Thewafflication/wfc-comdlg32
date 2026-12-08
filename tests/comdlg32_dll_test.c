@@ -3,6 +3,8 @@
  * the version and the target as arguments. */
 #include "dll_check.h"
 
+#include <commdlg.h>
+
 static const struct wfc_check_class kClasses[] = {
     {L"WFC.MSComDlg.CommonDialog", L"{CF6A2C7A-4FCB-5C54-9568-046A730724E8}",
      L"MSComDlg.CommonDialog.1", L"{F9043C85-F6F2-101A-A3C9-08002B2F49FB}"},
@@ -156,6 +158,88 @@ static void check_font_size(IDispatch* control, const wchar_t* clsid_text) {
     }
 }
 
+static int color_dialog_command;
+static int color_dialog_seen;
+
+static LRESULT CALLBACK close_color_dialog(int code, WPARAM info, LPARAM data) {
+    if (code == HCBT_ACTIVATE) {
+        HWND window = (HWND)info;
+        wchar_t window_class[16];
+        if (GetClassNameW(window, window_class, ARRAYSIZE(window_class)) != 0 &&
+            lstrcmpW(window_class, L"#32770") == 0 &&
+            PostMessageW(window, WM_COMMAND, color_dialog_command, 0)) {
+            color_dialog_seen = 1;
+        }
+    }
+    return CallNextHookEx(NULL, code, info, data);
+}
+
+static HRESULT put_long(IDispatch* control, DISPID id, LONG input) {
+    DISPID named = DISPID_PROPERTYPUT;
+    VARIANT value;
+    DISPPARAMS args = {&value, &named, 1, 1};
+    VariantInit(&value);
+    value.vt = VT_I4;
+    value.lVal = input;
+    return control->lpVtbl->Invoke(control, id, &IID_NULL, 0,
+                                   DISPATCH_PROPERTYPUT, &args, NULL, NULL,
+                                   NULL);
+}
+
+static HRESULT show_color(IDispatch* control, int command, const wchar_t* id) {
+    DISPPARAMS args = {NULL, NULL, 0, 0};
+    EXCEPINFO error = {0};
+    HHOOK hook = SetWindowsHookExW(WH_CBT, close_color_dialog, NULL,
+                                   GetCurrentThreadId());
+    if (hook == NULL) {
+        wfc_check_fail("cannot observe the native color dialog for", id);
+    }
+    color_dialog_command = command;
+    color_dialog_seen = 0;
+    HRESULT hr = control->lpVtbl->Invoke(
+        control, 32, &IID_NULL, 0, DISPATCH_METHOD, &args, NULL, &error, NULL);
+    UnhookWindowsHookEx(hook);
+    if (!color_dialog_seen) {
+        wfc_check_fail("ShowColor did not activate a native dialog for", id);
+    }
+    SysFreeString(error.bstrDescription);
+    SysFreeString(error.bstrSource);
+    SysFreeString(error.bstrHelpFile);
+    return hr == DISP_E_EXCEPTION ? error.scode : hr;
+}
+
+static void expect_color(IDispatch* control, ULONG expected,
+                         const wchar_t* clsid_text) {
+    VARIANT value;
+    DISPPARAMS args = {NULL, NULL, 0, 0};
+    VariantInit(&value);
+    if (control->lpVtbl->Invoke(control, 6, &IID_NULL, 0, DISPATCH_PROPERTYGET,
+                                &args, &value, NULL, NULL) != S_OK ||
+        value.vt != VT_UI4 || value.ulVal != expected) {
+        wfc_check_fail("the selected Color was not kept for", clsid_text);
+    }
+    VariantClear(&value);
+}
+
+static void check_color(IDispatch* control, const wchar_t* clsid_text) {
+    const ULONG red = RGB(255, 0, 0);
+    expect_color(control, 0, clsid_text);
+    if (put_long(control, 6, -2147483633L) != S_OK ||
+        put_long(control, 7, CC_RGBINIT) != S_OK) {
+        wfc_check_fail("could not initialize color options for", clsid_text);
+    }
+    expect_color(control, 0x8000000FUL, clsid_text);
+    if (put_long(control, 6, (LONG)red) != S_OK ||
+        show_color(control, IDCANCEL, clsid_text) != S_OK ||
+        put_long(control, 18, VARIANT_TRUE) != S_OK ||
+        show_color(control, IDCANCEL, clsid_text) != (HRESULT)0x800a7ff3UL ||
+        show_color(control, IDOK, clsid_text) != S_OK) {
+        wfc_check_fail("ShowColor returned an unexpected result for",
+                       clsid_text);
+    }
+    expect_color(control, red, clsid_text);
+}
+
 /* Cases from WFC's control-probe-3/vb6-reference.txt. Test the captured
  * dispatch IDs directly so a client can call them without name lookup. */
 static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
@@ -244,6 +328,7 @@ static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
         }
     }
     check_font_size(control, clsid_text);
+    check_color(control, clsid_text);
     control->lpVtbl->Release(control);
     factory->lpVtbl->Release(factory);
     FreeLibrary(dll);
@@ -268,8 +353,8 @@ int main(int argc, char** argv) {
     SetEnvironmentVariableW(L"WFC_REGISTER_MICROSOFT_IDS", L"0");
     for (size_t i = 0; i < sizeof(factory_clsids) / sizeof(factory_clsids[0]);
          ++i) {
-        checked = wfc_check_create(path, factory_clsids[i], L"CancelError",
-                                   L"ShowColor");
+        checked = wfc_check_create(path, factory_clsids[i], L"HelpContext",
+                                   L"ShowHelp");
         if (checked != 0) {
             return checked;
         }

@@ -72,8 +72,8 @@
       \texttt{DllGetClassObject} for each of the three class IDs. For each,
       create an \texttt{IDispatch} object, check that aggregation is refused
       with \texttt{CLASS\_E\_NOAGGREGATION}, and run the following checks.
-    \item Set \texttt{CancelError} to the long 4242 and read it back; invoke
-      \texttt{ShowColor}; look up the name \texttt{NoSuchMemberAtAll}; release
+    \item Set \texttt{HelpContext} to the long 4242 and read it back; invoke
+      \texttt{ShowHelp}; look up the name \texttt{NoSuchMemberAtAll}; release
       the object and the factory and call \texttt{DllCanUnloadNow}.
     \item Invoke FilterIndex, MaxFileSize, Orientation, FromPage, ToPage,
       Min, Max, Copies and PrinterDefault through their captured dispatch
@@ -81,6 +81,9 @@
       the previous value retained after an invalid numeric write.
     \item Verify FontSize defaults to 8 as a Single and can retain negative
       and fractional values before showing a dialog.
+    \item Invoke \texttt{ShowColor}. Confirm the native dialog opens.
+      Programmatically cancel with both values of CancelError, then accept
+      the initial RGB color and verify its unsigned Automation type.
   \end{enumerate}}
 \def\TCExpectedResult{%
   The program exits with code 0 and prints that exports, version and
@@ -88,8 +91,9 @@
   control. In detail: all four entry points exist; the version resource
   matches; after registration every expected key exists with the DLL as the
   in-process server and after unregistration none remains;
-  \texttt{CancelError} returns 4242 for all three class IDs;
-  \texttt{ShowColor} succeeds; the invented name is not found;
+  \texttt{HelpContext} returns 4242 for all three class IDs;
+  \texttt{ShowColor} returns 32755 on cancellation with CancelError enabled
+  and succeeds on confirmation; the invented name is not found;
   \texttt{DllCanUnloadNow} returns \texttt{S\_OK}. Any failure prints
   \texttt{FAIL:} and exits with code 1.}
 \def\TCPostConditions{%

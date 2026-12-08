@@ -9,6 +9,8 @@ validation for `FilterIndex`, `MaxFileSize`, and the print settings
 `PrinterDefault`.
 Both Common Dialog coclasses default FontSize to a Single of 8 and retain
 fractional values as the hosted reference does.
+Standalone `ShowColor` opens the Windows color dialog. Both coclasses
+honor `CancelError` and return the selected `Color` through Automation.
 The 69 `ICommonDialog` member rows match COMDLG32.OCX 6.00.8169 and
 6.1.98.16. The standalone DLL also accepts the newer reference's
 `CommonDialog2` CLSID through `DllGetClassObject` and uses the same dispatch

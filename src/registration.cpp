@@ -9,12 +9,17 @@
 // the member table, with selected property rules from the VB6 probe.
 
 #include <wfc/comdlg32/comdlg32.hpp>
+#include <wfc/comdlg32/dialogs.hpp>
 #include <wfc/ocx/class_factory.hpp>
 #include <wfc/ocx/registration.hpp>
 #include "registration_info.hpp"
 
+#include <commdlg.h>
+#include <olectl.h>
+
 #include <array>
 #include <iterator>
+#include <limits>
 #include <memory>
 
 namespace {
@@ -41,6 +46,9 @@ class CommonDialogBehaviour final : public wfc::com::Behaviour {
 public:
     HRESULT put(const std::string& member, const Index&, const VARIANT& value,
                 long* error, std::vector<std::string>*) override {
+        if (member == "color") {
+            return set_color(value, error);
+        }
         Property* property = find(member);
         const bool font_size = member == "fontsize";
         if (property == nullptr && !font_size) {
@@ -71,6 +79,11 @@ public:
 
     HRESULT get(const std::string& member, const Index&, VARIANT* result,
                 long*) override {
+        if (member == "color") {
+            result->vt = VT_UI4;
+            result->ulVal = color_;
+            return S_OK;
+        }
         if (member == "fontsize") {
             result->vt = VT_R4;
             result->fltVal = font_size_;
@@ -91,7 +104,75 @@ public:
         return S_OK;
     }
 
+    HRESULT call(const std::string& member, const Index& arguments, VARIANT*,
+                 long* error) override {
+        if (member != "showcolor") {
+            return S_FALSE;
+        }
+        if (arguments.count != 0) {
+            return DISP_E_BADPARAMCOUNT;
+        }
+        const long flags = find("flags")->value;
+        const bool cancel_error = find("cancelerror")->value != VARIANT_FALSE;
+        COLORREF initial = 0;
+        constexpr DWORD supported = CC_RGBINIT | CC_FULLOPEN |
+                                    CC_PREVENTFULLOPEN | CC_SHOWHELP |
+                                    CC_SOLIDCOLOR | CC_ANYCOLOR;
+        if ((flags & CC_RGBINIT) != 0 &&
+            FAILED(OleTranslateColor(color_, nullptr, &initial))) {
+            *error = 380;
+            return E_FAIL;
+        }
+        auto custom = custom_colors_;
+        CHOOSECOLORW options{};
+        options.lStructSize = sizeof(options);
+        options.hwndOwner = GetActiveWindow();
+        options.rgbResult = initial;
+        options.lpCustColors = custom.data();
+        options.Flags = static_cast<DWORD>(flags) & supported;
+        if (ChooseColorW(&options)) {
+            color_ = options.rgbResult;
+            custom_colors_ = custom;
+            return S_OK;
+        }
+        const DWORD native_error = CommDlgExtendedError();
+        if (native_error != 0) {
+            return HRESULT_FROM_WIN32(native_error);
+        }
+        if (cancel_error) {
+            *error = wfc::comdlg32::kCancelled;
+            return E_FAIL;
+        }
+        return S_OK;
+    }
+
 private:
+    HRESULT set_color(const VARIANT& value, long* error) {
+        VARIANT plain{};
+        if (FAILED(VariantCopyInd(&plain, &value))) {
+            *error = 13;
+            return E_FAIL;
+        }
+        if (plain.vt == VT_I4) {
+            const auto bits = static_cast<ULONG>(plain.lVal);
+            plain.vt = VT_UI4;
+            plain.ulVal = bits;
+        }
+        const HRESULT converted = VariantChangeType(&plain, &plain, 0, VT_UI4);
+        if (FAILED(converted)) {
+            VariantClear(&plain);
+            *error = converted == DISP_E_OVERFLOW ? 6 : 13;
+            return E_FAIL;
+        }
+        COLORREF translated = 0;
+        if (FAILED(OleTranslateColor(plain.ulVal, nullptr, &translated))) {
+            *error = 380;
+            return E_FAIL;
+        }
+        color_ = plain.ulVal;
+        return S_OK;
+    }
+
     struct Property {
         const char* name;
         VARTYPE type;
@@ -110,7 +191,13 @@ private:
     }
 
     float font_size_ = 8.0F;
-    std::array<Property, 9> properties_{{
+    OLE_COLOR color_ = 0;
+    std::array<COLORREF, 16> custom_colors_ = [] {
+        std::array<COLORREF, 16> colors{};
+        colors.fill(RGB(255, 255, 255));
+        return colors;
+    }();
+    std::array<Property, 11> properties_{{
         {"filterindex", VT_I2, 0, 0, 32767},
         {"maxfilesize", VT_I2, 260, 1, 32767},
         {"orientation", VT_I4, 1, 1, 2},
@@ -120,6 +207,9 @@ private:
         {"max", VT_I2, 0, 0, 32767},
         {"copies", VT_I2, 1, 1, 32767},
         {"printerdefault", VT_BOOL, VARIANT_TRUE, VARIANT_TRUE, VARIANT_FALSE},
+        {"cancelerror", VT_BOOL, VARIANT_FALSE, VARIANT_TRUE, VARIANT_FALSE},
+        {"flags", VT_I4, 0, (std::numeric_limits<long>::min)(),
+         (std::numeric_limits<long>::max)()},
     }};
 };
 

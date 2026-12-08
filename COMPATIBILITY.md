@@ -53,14 +53,16 @@ the captured member inventory to each implementation and its tests.
 The [hosted modal fixture][modal-reference] opens and cancels file, color,
 and font dialogs through each Microsoft coclass. Both return error 32755
 only with CancelError enabled. Standalone TC-0001 verifies the FontSize
-default and Single storage against the same fixture.
+default, native ShowColor confirmation and cancellation, and the
+unsigned OLE Color type with the same class IDs. COM clients can pass
+signed VB system color constants.
 
 [modal-reference]: evidence/reference/6.1.98.16-modal-cancellation.txt
 
 ## Known gaps
 
-- Selection results, Help and Print need reference fixtures. Standalone
-  COM dialog methods still acknowledge calls without showing a dialog.
+- File, font, Help, and Print operations remain open in standalone COM.
+  Those operations are tracked separately from the WFC evaluator.
 - COM-created objects expose the member table, but do not provide the full
   control behavior of the WFC evaluator; see `src/registration.cpp` and
   `tests/dll_check.h`.
