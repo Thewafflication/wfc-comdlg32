@@ -3,7 +3,7 @@
 
 ## Current compatibility status
 
-Version 0.6.5. Standalone COM applies the captured VB6 defaults and
+Version 0.6.6. Standalone COM applies the captured VB6 defaults and
 validation for `FilterIndex`, `MaxFileSize`, and the print settings
 `Orientation`, `FromPage`, `ToPage`, `Min`, `Max`, `Copies`, and
 `PrinterDefault`.

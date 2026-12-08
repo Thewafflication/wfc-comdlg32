@@ -1,6 +1,6 @@
 # wfc-comdlg32: compatibility with comdlg32.ocx
 
-Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.5**.
+Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.6**.
 
 Generated from the type library of the installed `COMDLG32.OCX` (6.00.8169),
 retained in WFC as `evidence/reference/comdlg32-1.2-type-library.json`.

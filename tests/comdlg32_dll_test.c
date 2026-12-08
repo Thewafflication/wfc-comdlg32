@@ -162,8 +162,9 @@ static int color_dialog_command;
 static int color_dialog_seen;
 
 static LRESULT CALLBACK close_color_dialog(int code, WPARAM info, LPARAM data) {
-    if (code == HCBT_ACTIVATE) {
-        HWND window = (HWND)info;
+    const CWPSTRUCT* message = (const CWPSTRUCT*)data;
+    if (code == HC_ACTION && message->message == WM_INITDIALOG) {
+        HWND window = message->hwnd;
         wchar_t window_class[16];
         if (GetClassNameW(window, window_class, ARRAYSIZE(window_class)) != 0 &&
             lstrcmpW(window_class, L"#32770") == 0 &&
@@ -189,7 +190,7 @@ static HRESULT put_long(IDispatch* control, DISPID id, LONG input) {
 static HRESULT show_color(IDispatch* control, int command, const wchar_t* id) {
     DISPPARAMS args = {NULL, NULL, 0, 0};
     EXCEPINFO error = {0};
-    HHOOK hook = SetWindowsHookExW(WH_CBT, close_color_dialog, NULL,
+    HHOOK hook = SetWindowsHookExW(WH_CALLWNDPROC, close_color_dialog, NULL,
                                    GetCurrentThreadId());
     if (hook == NULL) {
         wfc_check_fail("cannot observe the native color dialog for", id);
@@ -200,7 +201,7 @@ static HRESULT show_color(IDispatch* control, int command, const wchar_t* id) {
         control, 32, &IID_NULL, 0, DISPATCH_METHOD, &args, NULL, &error, NULL);
     UnhookWindowsHookEx(hook);
     if (!color_dialog_seen) {
-        wfc_check_fail("ShowColor did not activate a native dialog for", id);
+        wfc_check_fail("ShowColor did not initialize a native dialog for", id);
     }
     SysFreeString(error.bstrDescription);
     SysFreeString(error.bstrSource);
