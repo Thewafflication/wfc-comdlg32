@@ -240,6 +240,9 @@ if(
     find_program(WFC_EXECUTABLE_FOUND NAMES wfc)
     set(WFC_EXECUTABLE "${WFC_EXECUTABLE_FOUND}")
   endif()
+  if(WFC_PWSH AND NOT EXISTS "${WFC_PWSH}")
+    unset(WFC_PWSH CACHE)
+  endif()
   find_program(WFC_PWSH NAMES pwsh)
   if(WFC_EXECUTABLE AND WFC_PWSH)
     add_test(

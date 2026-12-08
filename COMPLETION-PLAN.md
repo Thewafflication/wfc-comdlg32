@@ -43,7 +43,8 @@ variance; the milestone status and remaining work are recorded.
 ### M2: Reference dialog probes
 
 - [ ] **M2.1** Capture file, color and font defaults, flags, cancellation and
-  errors on the reference component.
+  errors on the reference component. The [hosted fixture][modal-reference]
+  confirms cancellation and font size on both coclasses.
 - [ ] **M2.2** Probe print and help behavior, handles and failure paths in a
   reproducible environment.
 - [ ] **M2.3** Add comparative tests and classify all observed differences.
@@ -105,6 +106,8 @@ variance; the milestone status and remaining work are recorded.
   and ARM64. Validate standalone and WFC integration when each is claimed.
 - Record approved exclusions, platform results, package verification and
   release readiness before declaring the agreed scope complete.
+
+[modal-reference]: evidence/reference/6.1.98.16-modal-cancellation.txt
 
 ## Dependencies and decisions
 

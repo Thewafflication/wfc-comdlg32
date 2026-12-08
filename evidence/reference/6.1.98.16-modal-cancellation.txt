@@ -1,0 +1,31 @@
+Control: Microsoft COMDLG32.OCX 6.1.98.16 from KB2708437.
+SHA-256: 00B5AF20504FA3440EF3F9670A49963622D1A3557090E349F465746213761CEF
+Host: x86 WinForms ActiveX container in a Windows STA.
+The probe loaded each Microsoft class through the original class factory
+by full path. It made no registration changes. A timer posted WM_CLOSE
+to visible native dialogs belonging to the probe process. Both coclasses
+gave the same results below.
+
+CommonDialog CLSID: F9043C85-F6F2-101A-A3C9-08002B2F49FB
+CommonDialog2 CLSID: 8F0F480A-4366-4737-8265-2AD6FDAC8C31
+
+CancelError | False
+Flags | 0
+FilterIndex | 0
+MaxFileSize | 260
+DialogTitle | empty String
+Color | 0
+FontSize | 8
+Orientation | 1
+PrinterDefault | True
+FontSize | -1, 0, 0.5, 9.5 and 32768 round-trip as Single
+
+Method and flags  | CancelError False | CancelError True
+ShowOpen, 0       | success           | 0x800A7FF3
+ShowSave, 0       | success           | 0x800A7FF3
+ShowColor, 0      | success           | 0x800A7FF3
+ShowFont, 0       | success           | 0x800A7FF3
+ShowFont, 1       | success           | 0x800A7FF3
+
+Each row opened a native dialog that the fixture closed. Its results
+apply to the UI path in this environment.

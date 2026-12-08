@@ -58,7 +58,7 @@ static void seed_registry_text(const wchar_t* path, const wchar_t* name,
         wfc_check_fail("cannot create fixture key", path);
     }
     status = RegSetValueExW(key, name, 0, REG_SZ, (const BYTE*)value,
-                           (DWORD)((wcslen(value) + 1) * sizeof(wchar_t)));
+                            (DWORD)((wcslen(value) + 1) * sizeof(wchar_t)));
     RegCloseKey(key);
     if (status != ERROR_SUCCESS) {
         wfc_check_fail("cannot seed fixture value", path);
@@ -127,6 +127,35 @@ static int property_equals(const VARIANT* value, VARTYPE type, long expected) {
     return (type == VT_I2 ? value->iVal : value->lVal) == expected;
 }
 
+static void check_font_size(IDispatch* control, const wchar_t* clsid_text) {
+    static const float sizes[] = {8.0F, -1.0F, 0.5F, 9.5F, 32768.0F};
+    DISPID named = DISPID_PROPERTYPUT;
+    VARIANT argument;
+    VARIANT result;
+    DISPPARAMS none = {NULL, NULL, 0, 0};
+    DISPPARAMS put = {&argument, &named, 1, 1};
+    size_t index;
+    VariantInit(&argument);
+    VariantInit(&result);
+    argument.vt = VT_R4;
+    for (index = 0; index < sizeof(sizes) / sizeof(sizes[0]); ++index) {
+        argument.fltVal = sizes[index];
+        if (index != 0 && control->lpVtbl->Invoke(control, 25, &IID_NULL, 0,
+                                                  DISPATCH_PROPERTYPUT, &put,
+                                                  NULL, NULL, NULL) != S_OK) {
+            wfc_check_fail("FontSize assignment failed for", clsid_text);
+        }
+        if (control->lpVtbl->Invoke(control, 25, &IID_NULL, 0,
+                                    DISPATCH_PROPERTYGET, &none, &result, NULL,
+                                    NULL) != S_OK ||
+            result.vt != VT_R4 || result.fltVal != sizes[index]) {
+            wfc_check_fail("FontSize did not return the expected Single for",
+                           clsid_text);
+        }
+        VariantClear(&result);
+    }
+}
+
 /* Cases from WFC's control-probe-3/vb6-reference.txt. Test the captured
  * dispatch IDs directly so a client can call them without name lookup. */
 static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
@@ -138,14 +167,14 @@ static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
         long accepted;
         long rejected;
     } cases[] = {
-        {23, VT_I2, 0, 99, -1},   /* FilterIndex */
-        {27, VT_I2, 260, 1, 0},   /* MaxFileSize */
-        {36, VT_I4, 1, 2, 3},     /* Orientation */
-        {13, VT_I2, 0, 2, -1},    /* FromPage */
-        {14, VT_I2, 0, 3, -1},    /* ToPage */
-        {15, VT_I2, 0, 1, -1},    /* Min */
-        {16, VT_I2, 0, 5, -1},    /* Max */
-        {17, VT_I2, 1, 2, 0},     /* Copies */
+        {23, VT_I2, 0, 99, -1},                        /* FilterIndex */
+        {27, VT_I2, 260, 1, 0},                        /* MaxFileSize */
+        {36, VT_I4, 1, 2, 3},                          /* Orientation */
+        {13, VT_I2, 0, 2, -1},                         /* FromPage */
+        {14, VT_I2, 0, 3, -1},                         /* ToPage */
+        {15, VT_I2, 0, 1, -1},                         /* Min */
+        {16, VT_I2, 0, 5, -1},                         /* Max */
+        {17, VT_I2, 1, 2, 0},                          /* Copies */
         {22, VT_BOOL, VARIANT_TRUE, VARIANT_FALSE, 0}, /* PrinterDefault */
     };
     HMODULE dll = LoadLibraryW(path);
@@ -159,8 +188,7 @@ static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
         wfc_check_fail("cannot load", path);
     }
     get = (get_class_object)(void*)GetProcAddress(dll, "DllGetClassObject");
-    if (get == NULL ||
-        CLSIDFromString((LPOLESTR)clsid_text, &clsid) != S_OK ||
+    if (get == NULL || CLSIDFromString((LPOLESTR)clsid_text, &clsid) != S_OK ||
         get(&clsid, &IID_IClassFactory, (void**)&factory) != S_OK ||
         factory->lpVtbl->CreateInstance(factory, NULL, &IID_IDispatch,
                                         (void**)&control) != S_OK) {
@@ -178,8 +206,8 @@ static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
         VariantInit(&argument);
         VariantInit(&result);
         hr = control->lpVtbl->Invoke(control, id, &IID_NULL, 0,
-                                     DISPATCH_PROPERTYGET, &none, &result,
-                                     NULL, NULL);
+                                     DISPATCH_PROPERTYGET, &none, &result, NULL,
+                                     NULL);
         if (hr != S_OK ||
             !property_equals(&result, cases[i].type, cases[i].initial)) {
             wfc_check_fail("the captured property default differs for",
@@ -207,14 +235,15 @@ static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
             SysFreeString(exception.bstrHelpFile);
         }
         hr = control->lpVtbl->Invoke(control, id, &IID_NULL, 0,
-                                     DISPATCH_PROPERTYGET, &none, &result,
-                                     NULL, NULL);
+                                     DISPATCH_PROPERTYGET, &none, &result, NULL,
+                                     NULL);
         if (hr != S_OK ||
             !property_equals(&result, cases[i].type, cases[i].accepted)) {
             wfc_check_fail("the last accepted value was not kept for",
                            clsid_text);
         }
     }
+    check_font_size(control, clsid_text);
     control->lpVtbl->Release(control);
     factory->lpVtbl->Release(factory);
     FreeLibrary(dll);
@@ -231,7 +260,9 @@ int main(int argc, char** argv) {
     }
     wchar_t* path = wfc_check_widen(argv[1]);
     const wchar_t* factory_clsids[] = {
-        kClasses[0].clsid, kClasses[0].ms_clsid, kCommonDialog2Clsid,
+        kClasses[0].clsid,
+        kClasses[0].ms_clsid,
+        kCommonDialog2Clsid,
     };
     check_registration_restoration(path);
     SetEnvironmentVariableW(L"WFC_REGISTER_MICROSOFT_IDS", L"0");

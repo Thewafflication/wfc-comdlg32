@@ -42,16 +42,21 @@ public:
     HRESULT put(const std::string& member, const Index&, const VARIANT& value,
                 long* error, std::vector<std::string>*) override {
         Property* property = find(member);
-        if (property == nullptr) {
+        const bool font_size = member == "fontsize";
+        if (property == nullptr && !font_size) {
             return S_FALSE;
         }
         VARIANT number;
         VariantInit(&number);
         const HRESULT converted = VariantChangeType(
-            &number, const_cast<VARIANT*>(&value), 0, property->type);
+            &number, &value, 0, font_size ? VARTYPE{VT_R4} : property->type);
         if (converted != S_OK) {
             *error = converted == DISP_E_OVERFLOW ? 6 : 13;
             return E_FAIL;
+        }
+        if (font_size) {
+            font_size_ = number.fltVal;
+            return S_OK;
         }
         const long wanted = property->type == VT_I2     ? number.iVal
                             : property->type == VT_BOOL ? number.boolVal
@@ -66,6 +71,11 @@ public:
 
     HRESULT get(const std::string& member, const Index&, VARIANT* result,
                 long*) override {
+        if (member == "fontsize") {
+            result->vt = VT_R4;
+            result->fltVal = font_size_;
+            return S_OK;
+        }
         const Property* property = find(member);
         if (property == nullptr) {
             return S_FALSE;
@@ -99,6 +109,7 @@ private:
         return nullptr;
     }
 
+    float font_size_ = 8.0F;
     std::array<Property, 9> properties_{{
         {"filterindex", VT_I2, 0, 0, 32767},
         {"maxfilesize", VT_I2, 260, 1, 32767},
