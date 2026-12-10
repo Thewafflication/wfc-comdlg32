@@ -353,12 +353,20 @@ static void expect_text(IDispatch* control, DISPID id, const wchar_t* text,
 }
 
 static void check_file_dialogs(IDispatch* control, const wchar_t* clsid_text) {
+    wchar_t short_directory[MAX_PATH];
     wchar_t directory[MAX_PATH];
     wchar_t existing[MAX_PATH];
     wchar_t save_as[MAX_PATH];
     wchar_t saved[MAX_PATH];
-    const DWORD length = GetTempPathW(ARRAYSIZE(directory), directory);
-    if (length == 0 || length >= ARRAYSIZE(directory) ||
+    const DWORD length =
+        GetTempPathW(ARRAYSIZE(short_directory), short_directory);
+    if (length == 0 || length >= ARRAYSIZE(short_directory)) {
+        wfc_check_fail("cannot find the file dialog fixture directory for",
+                       clsid_text);
+    }
+    const DWORD long_length =
+        GetLongPathNameW(short_directory, directory, ARRAYSIZE(directory));
+    if (long_length == 0 || long_length >= ARRAYSIZE(directory) ||
         !GetTempFileNameW(directory, L"wfc", 0, existing) ||
         FAILED(OleInitialize(NULL))) {
         wfc_check_fail("cannot prepare file dialog fixture for", clsid_text);
