@@ -1,0 +1,21 @@
+Control: Microsoft COMDLG32.OCX 6.1.98.16 from KB2708437.
+Host: x86 PowerShell 5.1 STA with a WinForms ActiveX container.
+A timer filled the native filename edit and confirmed the selection.
+Two existing text files with spaces in their names were placed in a
+temporary directory. InitDir pointed there. FilterIndex was 1. Flags
+were OFN_EXPLORER | OFN_ALLOWMULTISELECT | OFN_FILEMUSTEXIST |
+OFN_NOCHANGEDIR (0x81208), with CancelError True.
+
+Selection | ShowOpen | FileName | FileTitle | Flags
+a space.txt | S_OK | <DIR>\a space.txt | a space.txt | 0x81E08
+"a space.txt" "b space.txt" | S_OK | <DIR><NUL>a space.txt<NUL>b space.txt | empty | 0x81A08
+"b space.txt" "a space.txt" | S_OK | <DIR><NUL>b space.txt<NUL>a space.txt | empty | 0x81A08
+
+Both Microsoft factory IDs gave the above results. The BSTR lengths
+include the embedded separators and exclude the native trailing NULs.
+The single-file Flags include OFN_EXTENSIONDIFFERENT on this host.
+
+A separate probe on the first class seeded FileName with <DIR>\a.txt
+and set MaxFileSize to the directory length plus 16. Both selected names
+would have fit individually. Accepting both returned 0x800A4FFC (20476)
+and preserved FileName, the empty FileTitle, and FilterIndex 1.

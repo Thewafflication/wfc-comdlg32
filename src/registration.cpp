@@ -30,6 +30,8 @@
 
 namespace {
 
+constexpr long kFileBufferTooSmall = 20476;
+
 const wfc::registration::Library kLibrary{L"comdlg32", L"" WFC_LIB_VERSION,
                                           L"" WFC_LIB_TARGET};
 
@@ -193,7 +195,7 @@ private:
         const DWORD native_error = CommDlgExtendedError();
         switch (native_error) {
             case FNERR_BUFFERTOOSMALL:
-                *error = 20476;
+                *error = kFileBufferTooSmall;
                 return E_FAIL;
             case FNERR_INVALIDFILENAME:
                 *error = 20477;
@@ -241,12 +243,19 @@ private:
     HRESULT show_file(bool save, long* error) {
         const auto& initial = file_text_[file_name].value;
         const auto count = static_cast<std::size_t>(find("maxfilesize")->value);
-        std::vector<wchar_t> buffer(count);
+        auto* flags = find("flags");
+        constexpr DWORD multiselect = OFN_EXPLORER | OFN_ALLOWMULTISELECT;
+        const bool explorer_multiselect =
+            (static_cast<DWORD>(flags->value) & multiselect) == multiselect;
+        // Collect the full Explorer selection before enforcing MaxFileSize.
+        // A small native buffer may also limit the dialog's filename edit.
+        const auto capacity =
+            explorer_multiselect ? std::max<std::size_t>(count, 32768) : count;
+        std::vector<wchar_t> buffer(capacity);
         std::copy_n(initial.begin(), std::min(initial.size(), count - 1),
                     buffer.begin());
         std::array<wchar_t, MAX_PATH> basename{};
         const auto filter = native_filter(file_text_[filter_spec].value);
-        auto* flags = find("flags");
         auto* index = find("filterindex");
         constexpr DWORD unsupported =
             OFN_ENABLEHOOK | OFN_ENABLETEMPLATE | OFN_ENABLETEMPLATEHANDLE;
@@ -277,23 +286,28 @@ private:
         auto end = std::find(buffer.begin(), buffer.end(), L'\0');
         const auto first_length =
             static_cast<std::size_t>(end - buffer.begin());
-        if ((request.Flags & (OFN_EXPLORER | OFN_ALLOWMULTISELECT)) ==
-                (OFN_EXPLORER | OFN_ALLOWMULTISELECT) &&
-            first_length + 1 == request.nFileOffset) {
+        const bool selected_multiple =
+            explorer_multiselect && first_length + 1 == request.nFileOffset;
+        if (selected_multiple) {
             const auto last = buffer.end() - 1;
             while (end < last && end[1] != L'\0') {
                 end = std::find(end + 1, buffer.end(), L'\0');
             }
         }
+        const auto length = static_cast<std::size_t>(end - buffer.begin());
+        if (length + (selected_multiple ? 2U : 1U) > count) {
+            *error = kFileBufferTooSmall;
+            return E_FAIL;
+        }
         std::wstring chosen_name(buffer.begin(), end);
-        std::wstring chosen_title(basename.data());
+        std::wstring chosen_title(selected_multiple ? L"" : basename.data());
         file_text_[file_name].value.swap(chosen_name);
         file_text_[file_title].value.swap(chosen_title);
         index->value = static_cast<long>(request.nFilterIndex);
         constexpr DWORD returned_flags = OFN_READONLY | OFN_EXTENSIONDIFFERENT;
         flags->value = static_cast<long>(
             (static_cast<DWORD>(flags->value) & ~returned_flags) |
-            (request.Flags & returned_flags));
+            (request.Flags & (returned_flags | OFN_PATHMUSTEXIST)));
         return S_OK;
     }
 

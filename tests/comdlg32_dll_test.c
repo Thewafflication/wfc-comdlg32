@@ -247,6 +247,17 @@ static unsigned file_dialog_ticks;
 static const wchar_t* file_dialog_selection;
 static int file_dialog_seen;
 
+static BOOL CALLBACK set_file_edit(HWND child, LPARAM text) {
+    wchar_t class_name[16];
+    if (GetDlgCtrlID(child) == cmb13 &&
+        GetClassNameW(child, class_name, ARRAYSIZE(class_name)) &&
+        lstrcmpW(class_name, L"Edit") == 0) {
+        SendMessageW(child, WM_SETTEXT, 0, text);
+        return FALSE;
+    }
+    return TRUE;
+}
+
 static BOOL CALLBACK operate_file_dialog(HWND window, LPARAM unused) {
     wchar_t window_class[16];
     wchar_t title[64];
@@ -256,6 +267,14 @@ static BOOL CALLBACK operate_file_dialog(HWND window, LPARAM unused) {
         return TRUE;
     }
     if (file_dialog_ticks > 60) {
+        if (file_dialog_ticks == 61) {
+            wchar_t message[512] = L"";
+            GetWindowTextW(window, title, ARRAYSIZE(title));
+            HWND details = FindWindowExW(window, NULL, L"Static", NULL);
+            GetWindowTextW(details, message, ARRAYSIZE(message));
+            fwprintf(stderr, L"Timed out in dialog [%ls] [%ls]\n", title,
+                     message);
+        }
         PostMessageW(window, WM_CLOSE, 0, 0);
         return TRUE;
     }
@@ -270,6 +289,8 @@ static BOOL CALLBACK operate_file_dialog(HWND window, LPARAM unused) {
         if (file_dialog_selection) {
             SendMessageW(window, CDM_SETCONTROLTEXT, edt1,
                          (LPARAM)file_dialog_selection);
+            EnumChildWindows(window, set_file_edit,
+                             (LPARAM)file_dialog_selection);
         }
         file_dialog_seen =
             PostMessageW(window, WM_COMMAND, MAKEWPARAM(command, BN_CLICKED),
@@ -334,15 +355,17 @@ static HRESULT put_text(IDispatch* control, DISPID id, const wchar_t* text) {
     return hr == DISP_E_EXCEPTION ? error.scode : hr;
 }
 
-static void expect_text(IDispatch* control, DISPID id, const wchar_t* text,
-                        const wchar_t* clsid_text) {
+static void expect_text_length(IDispatch* control, DISPID id,
+                               const wchar_t* text, size_t length,
+                               const wchar_t* clsid_text) {
     VARIANT result;
     DISPPARAMS args = {NULL, NULL, 0, 0};
     VariantInit(&result);
     if (control->lpVtbl->Invoke(control, id, &IID_NULL, 0, DISPATCH_PROPERTYGET,
                                 &args, &result, NULL, NULL) != S_OK ||
         result.vt != VT_BSTR || !result.bstrVal ||
-        lstrcmpW(result.bstrVal, text) != 0) {
+        SysStringLen(result.bstrVal) != length ||
+        wmemcmp(result.bstrVal, text, length) != 0) {
         fwprintf(stderr, L"Property %ld expected [%ls], got [%ls] (VT %u)\n",
                  id, text,
                  result.vt == VT_BSTR && result.bstrVal ? result.bstrVal : L"",
@@ -350,6 +373,77 @@ static void expect_text(IDispatch* control, DISPID id, const wchar_t* text,
         wfc_check_fail("unexpected file dialog property for", clsid_text);
     }
     VariantClear(&result);
+}
+
+static void expect_text(IDispatch* control, DISPID id, const wchar_t* text,
+                        const wchar_t* clsid_text) {
+    expect_text_length(control, id, text, wcslen(text), clsid_text);
+}
+
+static void check_multiple_files(IDispatch* control, const wchar_t* directory,
+                                 const wchar_t* first, const wchar_t* second,
+                                 const wchar_t* clsid_text) {
+    wchar_t selection[2 * MAX_PATH + 4];
+    wchar_t expected[3 * MAX_PATH];
+    const wchar_t* first_name = wcsrchr(first, L'\\') + 1;
+    const wchar_t* second_name = wcsrchr(second, L'\\') + 1;
+    const size_t dir_length = wcslen(directory);
+    /* The fixture's temporary directory ends in a backslash. Explorer
+     * returns the directory without the trailing separator. */
+    const int length = swprintf_s(
+        expected, ARRAYSIZE(expected), L"%.*ls%lc%ls%lc%ls",
+        (int)dir_length - 1, directory, L'\0', first_name, L'\0', second_name);
+    if (length < 0 || swprintf_s(selection, ARRAYSIZE(selection),
+                                 L"\"%ls\" \"%ls\"", first, second) < 0) {
+        wfc_check_fail("cannot construct the multiselect fixture for",
+                       clsid_text);
+    }
+    const LONG flags = OFN_EXPLORER | OFN_ALLOWMULTISELECT | OFN_FILEMUSTEXIST |
+                       OFN_NOCHANGEDIR;
+    if (put_long(control, 27, 3 * MAX_PATH) != S_OK ||
+        put_long(control, 7, flags) != S_OK ||
+        put_text(control, 4, L"") != S_OK ||
+        put_text(control, 3, L"All files|*.*") != S_OK ||
+        put_long(control, 23, 1) != S_OK ||
+        put_text(control, 1, first) != S_OK ||
+        show_file(control, 30, first, clsid_text) != S_OK) {
+        wfc_check_fail("cannot accept one file with multiselect enabled for",
+                       clsid_text);
+    }
+    expect_text(control, 1, first, clsid_text);
+    expect_text(control, 29, first_name, clsid_text);
+    const HRESULT multiple = show_file(control, 30, selection, clsid_text);
+    if (multiple != S_OK) {
+        fprintf(stderr, "Multiple file selection returned %#lx\n",
+                (unsigned long)multiple);
+        wfc_check_fail("cannot accept multiple files for", clsid_text);
+    }
+    expect_text_length(control, 1, expected, (size_t)length, clsid_text);
+    expect_text(control, 29, L"", clsid_text);
+    DISPPARAMS args = {NULL, NULL, 0, 0};
+    VARIANT result;
+    VariantInit(&result);
+    if (control->lpVtbl->Invoke(control, 7, &IID_NULL, 0, DISPATCH_PROPERTYGET,
+                                &args, &result, NULL, NULL) != S_OK ||
+        !property_equals(&result, VT_I4, flags | OFN_PATHMUSTEXIST)) {
+        wfc_check_fail("multiselect returned unexpected Flags for", clsid_text);
+    }
+    VariantClear(&result);
+    if (put_long(control, 27, (LONG)wcslen(first) + 5) != S_OK ||
+        put_text(control, 1, first) != S_OK) {
+        wfc_check_fail("cannot configure a small multiselect buffer for",
+                       clsid_text);
+    }
+    const HRESULT buffer_result = show_file(control, 30, selection, clsid_text);
+    if (buffer_result != (HRESULT)0x800a4ffcUL) {
+        fprintf(stderr, "Small multiselect buffer returned %#lx\n",
+                (unsigned long)buffer_result);
+        wfc_check_fail(
+            "undersized multiselect buffer returned the wrong error for",
+            clsid_text);
+    }
+    expect_text(control, 1, first, clsid_text);
+    expect_text(control, 29, L"", clsid_text);
 }
 
 static void check_file_dialogs(IDispatch* control, const wchar_t* clsid_text) {
@@ -416,6 +510,14 @@ static void check_file_dialogs(IDispatch* control, const wchar_t* clsid_text) {
     if (GetFileAttributesW(saved) != INVALID_FILE_ATTRIBUTES) {
         wfc_check_fail("ShowSave unexpectedly created a file for", clsid_text);
     }
+    const HANDLE second = CreateFileW(saved, GENERIC_WRITE, 0, NULL, CREATE_NEW,
+                                      FILE_ATTRIBUTE_NORMAL, NULL);
+    if (second == INVALID_HANDLE_VALUE) {
+        wfc_check_fail("cannot create a second selection for", clsid_text);
+    }
+    CloseHandle(second);
+    check_multiple_files(control, directory, existing, saved, clsid_text);
+    DeleteFileW(saved);
     DeleteFileW(existing);
     OleUninitialize();
 }

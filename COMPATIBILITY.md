@@ -61,8 +61,9 @@ signed VB system color constants.
 
 ## Known gaps
 
-- File, font, Help, and Print operations remain open in standalone COM.
-  Those operations are tracked separately from the WFC evaluator.
+- Font, Help, and Print operations remain open in standalone COM.
+- Old-style multiselect and malformed filters need separate reference
+  fixtures.
 - COM-created objects expose the member table, but do not provide the full
   control behavior of the WFC evaluator; see `src/registration.cpp` and
   `tests/dll_check.h`.
@@ -90,5 +91,12 @@ cancellation preserves the existing selection. FileTitle is read-only
 and updates when the user confirms the dialog. The
 [hosted file dialog capture](evidence/reference/6.1.98.16-file-dialogs.txt)
 records the equivalent cases on the Microsoft coclasses. The replacement
-uses the Unicode Windows dialog APIs. Multiple-file selection and
-malformed filters need separate compatibility fixtures.
+uses the Unicode Windows dialog APIs. In Explorer mode, selecting one
+file with multiselect enabled still returns its full path and base name.
+Multiple selections return the directory and the names in selection
+order, with embedded NUL separators, no trailing NUL in the BSTR, and an
+empty FileTitle. If the selection exceeds MaxFileSize, error 20476 leaves
+the prior FileName and FileTitle in place. TC-0001 reads the exact BSTR
+length and buffer content. [Reference capture][multiselect-reference]
+
+[multiselect-reference]: evidence/reference/6.1.98.16-file-multiselect.txt

@@ -1,6 +1,6 @@
 # wfc-comdlg32: compatibility completion plan
 
-**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.8.
+**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.9.
 
 **Reference target:** COMDLG32.OCX 6.1.98.
 
@@ -61,7 +61,8 @@ variance; the milestone status and remaining work are recorded.
 - [ ] **M3.3** Implement functional COM methods for the approved hosting scope
   with regression fixtures. TC-0001 verifies standalone ShowOpen,
   ShowSave and ShowColor confirmation and cancellation through all
-  three class IDs.
+  three class IDs. It also checks the Explorer multiselect BSTR, returned
+  flags, and behavior when the selection exceeds MaxFileSize.
 
 **Exit:** All increments have linked evidence or an explicitly approved
 variance; the milestone status and remaining work are recorded.

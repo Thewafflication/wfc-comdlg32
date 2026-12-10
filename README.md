@@ -3,7 +3,7 @@
 
 ## Current compatibility status
 
-Version 0.6.8. Standalone COM applies the captured VB6 defaults and
+Version 0.6.9. Standalone COM applies the captured VB6 defaults and
 validation for `FilterIndex`, `MaxFileSize`, and the print settings
 `Orientation`, `FromPage`, `ToPage`, `Min`, `Max`, `Copies`, and
 `PrinterDefault`.
@@ -12,6 +12,9 @@ fractional values as the hosted reference does.
 Standalone `ShowOpen`, `ShowSave`, and `ShowColor` open native Windows
 dialogs. Both coclasses honor `CancelError` and report the selected
 file name, title and filter, or the selected color through Automation.
+Explorer-style Open returns the directory and selected names as a
+NUL-separated list with an empty FileTitle. It raises error 20476 when
+the selection does not fit.
 The 69 `ICommonDialog` member rows match COMDLG32.OCX 6.00.8169 and
 6.1.98.16. The standalone DLL also accepts the newer reference's
 `CommonDialog2` CLSID through `DllGetClassObject` and uses the same dispatch
