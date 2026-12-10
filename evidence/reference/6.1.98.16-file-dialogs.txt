@@ -1,0 +1,16 @@
+Control: Microsoft COMDLG32.OCX 6.1.98.16 from KB2708437.
+SHA-256: 00B5AF20504FA3440EF3F9670A49963622D1A3557090E349F465746213761CEF
+Probe: x86 Windows Forms ActiveX host. A timer populated the filename
+edit and clicked the Open or Save button using a throwaway directory
+fixture. The two original coclasses produced identical results.
+
+FileName, FileTitle, DefaultExt, InitDir, and Filter default to empty.
+Assigning FileTitle returns 0x800A017F (error 383).
+Assigning FileName does not change FileTitle.
+With OFN_EXPLORER | OFN_NOCHANGEDIR, FilterIndex 2 and two filter pairs:
+- ShowOpen accepts a path including spaces and U+00E9. FileName becomes
+  the full path and FileTitle becomes the base name.
+- ShowSave with DefaultExt "txt" appends .txt to an extensionless
+  name, updates FileName and FileTitle, and leaves FilterIndex at 2.
+- An ensuing canceled ShowOpen preserves the file name, title, and
+  filter index. With CancelError true it raises 0x800A7FF3.

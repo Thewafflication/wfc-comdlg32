@@ -1,6 +1,6 @@
 # wfc-comdlg32: compatibility with comdlg32.ocx
 
-Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.6**.
+Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.7**.
 
 Generated from the type library of the installed `COMDLG32.OCX` (6.00.8169),
 retained in WFC as `evidence/reference/comdlg32-1.2-type-library.json`.
@@ -81,3 +81,14 @@ signed VB system color constants.
 - WFC compares the table with the type-library evidence
   (`TC-MP0006-comctl-tables-current` for the generated tables) and runs its
   corpus programs against the controls.
+
+## Standalone file dialogs
+
+TC-0001 exercises ShowOpen and ShowSave through all three factory IDs.
+It accepts a local path, appends DefaultExt on Save As, and verifies that
+cancellation preserves the existing selection. FileTitle is read-only
+and updates when the user confirms the dialog. The
+[hosted file dialog capture](evidence/reference/6.1.98.16-file-dialogs.txt)
+records the equivalent cases on the Microsoft coclasses. The replacement
+uses the Unicode Windows dialog APIs. Multiple-file selection and
+malformed filters need separate compatibility fixtures.

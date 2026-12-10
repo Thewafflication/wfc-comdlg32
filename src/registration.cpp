@@ -14,13 +14,19 @@
 #include <wfc/ocx/registration.hpp>
 #include "registration_info.hpp"
 
+#include <cderr.h>
 #include <commdlg.h>
 #include <olectl.h>
 
+#include <algorithm>
 #include <array>
 #include <iterator>
 #include <limits>
 #include <memory>
+#include <new>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace {
 
@@ -48,6 +54,29 @@ public:
                 long* error, std::vector<std::string>*) override {
         if (member == "color") {
             return set_color(value, error);
+        }
+        if (member == "filetitle") {
+            *error = 383;
+            return E_FAIL;
+        }
+        if (auto* field = find_text(member)) {
+            VARIANT text{};
+            const auto hr =
+                VariantChangeType(&text, &value, VARIANT_NOVALUEPROP, VT_BSTR);
+            if (FAILED(hr)) {
+                *error = hr == DISP_E_OVERFLOW ? 6 : 13;
+                return E_FAIL;
+            }
+            try {
+                field->value.assign(text.bstrVal ? text.bstrVal : L"",
+                                    SysStringLen(text.bstrVal));
+            } catch (const std::bad_alloc&) {
+                VariantClear(&text);
+                *error = 7;
+                return E_FAIL;
+            }
+            VariantClear(&text);
+            return S_OK;
         }
         Property* property = find(member);
         const bool font_size = member == "fontsize";
@@ -78,7 +107,7 @@ public:
     }
 
     HRESULT get(const std::string& member, const Index&, VARIANT* result,
-                long*) override {
+                long* error) override {
         if (member == "color") {
             result->vt = VT_UI4;
             result->ulVal = color_;
@@ -87,6 +116,16 @@ public:
         if (member == "fontsize") {
             result->vt = VT_R4;
             result->fltVal = font_size_;
+            return S_OK;
+        }
+        if (const auto* field = find_text(member)) {
+            result->bstrVal = SysAllocStringLen(
+                field->value.data(), static_cast<UINT>(field->value.size()));
+            if (!result->bstrVal) {
+                *error = 7;
+                return E_FAIL;
+            }
+            result->vt = VT_BSTR;
             return S_OK;
         }
         const Property* property = find(member);
@@ -106,14 +145,26 @@ public:
 
     HRESULT call(const std::string& member, const Index& arguments, VARIANT*,
                  long* error) override {
-        if (member != "showcolor") {
+        const bool file = member == "showopen" || member == "showsave";
+        if (!file && member != "showcolor") {
             return S_FALSE;
         }
         if (arguments.count != 0) {
             return DISP_E_BADPARAMCOUNT;
         }
+        if (file) {
+            try {
+                return show_file(member == "showsave", error);
+            } catch (const std::bad_alloc&) {
+                return E_OUTOFMEMORY;
+            }
+        }
+        return show_color(error);
+    }
+
+private:
+    HRESULT show_color(long* error) {
         const long flags = find("flags")->value;
-        const bool cancel_error = find("cancelerror")->value != VARIANT_FALSE;
         COLORREF initial = 0;
         constexpr DWORD supported = CC_RGBINIT | CC_FULLOPEN |
                                     CC_PREVENTFULLOPEN | CC_SHOWHELP |
@@ -135,18 +186,145 @@ public:
             custom_colors_ = custom;
             return S_OK;
         }
+        return dialog_failed(error);
+    }
+
+    HRESULT dialog_failed(long* error) {
         const DWORD native_error = CommDlgExtendedError();
+        switch (native_error) {
+            case FNERR_BUFFERTOOSMALL:
+                *error = 20476;
+                return E_FAIL;
+            case FNERR_INVALIDFILENAME:
+                *error = 20477;
+                return E_FAIL;
+            case FNERR_SUBCLASSFAILURE:
+                *error = 20478;
+                return E_FAIL;
+        }
         if (native_error != 0) {
             return HRESULT_FROM_WIN32(native_error);
         }
-        if (cancel_error) {
+        if (find("cancelerror")->value != VARIANT_FALSE) {
             *error = wfc::comdlg32::kCancelled;
             return E_FAIL;
         }
         return S_OK;
     }
 
-private:
+    static std::wstring native_filter(std::wstring_view filter) {
+        std::wstring pairs;
+        while (!filter.empty()) {
+            const auto divider = filter.find(L'|');
+            if (divider == filter.npos || divider == 0) {
+                break;
+            }
+            const auto end = filter.find(L'|', divider + 1);
+            const auto pattern = filter.substr(divider + 1, end - divider - 1);
+            if (pattern.empty()) {
+                break;
+            }
+            pairs.append(filter.substr(0, divider));
+            pairs.push_back(L'\0');
+            pairs.append(pattern);
+            pairs.push_back(L'\0');
+            if (end == filter.npos) {
+                break;
+            }
+            filter.remove_prefix(end + 1);
+        }
+        return pairs;
+    }
+
+    static UINT_PTR CALLBACK file_hook(HWND, UINT, WPARAM, LPARAM) { return 0; }
+
+    HRESULT show_file(bool save, long* error) {
+        const auto& initial = file_text_[file_name].value;
+        const auto count = static_cast<std::size_t>(find("maxfilesize")->value);
+        std::vector<wchar_t> buffer(count);
+        std::copy_n(initial.begin(), std::min(initial.size(), count - 1),
+                    buffer.begin());
+        std::array<wchar_t, MAX_PATH> basename{};
+        const auto filter = native_filter(file_text_[filter_spec].value);
+        auto* flags = find("flags");
+        auto* index = find("filterindex");
+        constexpr DWORD unsupported =
+            OFN_ENABLEHOOK | OFN_ENABLETEMPLATE | OFN_ENABLETEMPLATEHANDLE;
+
+        OPENFILENAMEW request{};
+        request.lStructSize = sizeof(request);
+        request.hwndOwner = GetActiveWindow();
+        request.lpstrFilter = filter.empty() ? nullptr : filter.c_str();
+        request.nFilterIndex = static_cast<DWORD>(index->value);
+        request.lpstrFile = buffer.data();
+        request.nMaxFile = static_cast<DWORD>(buffer.size());
+        request.lpstrFileTitle = basename.data();
+        request.nMaxFileTitle = static_cast<DWORD>(basename.size());
+        request.lpstrInitialDir = optional_text(initial_dir);
+        request.lpstrTitle = optional_text(dialog_title);
+        request.lpstrDefExt = optional_text(default_extension);
+        request.Flags = static_cast<DWORD>(flags->value) & ~unsupported;
+        if ((request.Flags & OFN_EXPLORER) != 0) {
+            request.Flags |= OFN_ENABLEHOOK;
+            request.lpfnHook = file_hook;
+        }
+        const BOOL chosen =
+            save ? GetSaveFileNameW(&request) : GetOpenFileNameW(&request);
+        if (!chosen) {
+            return dialog_failed(error);
+        }
+
+        auto end = std::find(buffer.begin(), buffer.end(), L'\0');
+        const auto first_length =
+            static_cast<std::size_t>(end - buffer.begin());
+        if ((request.Flags & (OFN_EXPLORER | OFN_ALLOWMULTISELECT)) ==
+                (OFN_EXPLORER | OFN_ALLOWMULTISELECT) &&
+            first_length + 1 == request.nFileOffset) {
+            const auto last = buffer.end() - 1;
+            while (end < last && end[1] != L'\0') {
+                end = std::find(end + 1, buffer.end(), L'\0');
+            }
+        }
+        std::wstring chosen_name(buffer.begin(), end);
+        std::wstring chosen_title(basename.data());
+        file_text_[file_name].value.swap(chosen_name);
+        file_text_[file_title].value.swap(chosen_title);
+        index->value = static_cast<long>(request.nFilterIndex);
+        constexpr DWORD returned_flags = OFN_READONLY | OFN_EXTENSIONDIFFERENT;
+        flags->value = static_cast<long>(
+            (static_cast<DWORD>(flags->value) & ~returned_flags) |
+            (request.Flags & returned_flags));
+        return S_OK;
+    }
+
+    enum FileText {
+        file_name,
+        dialog_title,
+        filter_spec,
+        default_extension,
+        initial_dir,
+        file_title
+    };
+
+    struct TextProperty {
+        std::string_view name;
+        std::wstring value;
+    };
+
+    TextProperty* find_text(const std::string& member) {
+        for (auto& field : file_text_) {
+            if (member == field.name) {
+                return &field;
+            }
+        }
+        return nullptr;
+    }
+
+    LPCWSTR optional_text(FileText member) const {
+        const auto& value = file_text_[member].value;
+        return value.empty() ? nullptr : value.c_str();
+    }
+
     HRESULT set_color(const VARIANT& value, long* error) {
         VARIANT plain{};
         if (FAILED(VariantCopyInd(&plain, &value))) {
@@ -190,6 +368,14 @@ private:
         return nullptr;
     }
 
+    std::array<TextProperty, 6> file_text_{{
+        {"filename", {}},
+        {"dialogtitle", {}},
+        {"filter", {}},
+        {"defaultext", {}},
+        {"initdir", {}},
+        {"filetitle", {}},
+    }};
     float font_size_ = 8.0F;
     OLE_COLOR color_ = 0;
     std::array<COLORREF, 16> custom_colors_ = [] {

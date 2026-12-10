@@ -4,6 +4,7 @@
 #include "dll_check.h"
 
 #include <commdlg.h>
+#include <dlgs.h>
 
 static const struct wfc_check_class kClasses[] = {
     {L"WFC.MSComDlg.CommonDialog", L"{CF6A2C7A-4FCB-5C54-9568-046A730724E8}",
@@ -241,6 +242,176 @@ static void check_color(IDispatch* control, const wchar_t* clsid_text) {
     expect_color(control, red, clsid_text);
 }
 
+static const wchar_t file_dialog_title[] = L"WFC Common Dialog fixture";
+static unsigned file_dialog_ticks;
+static const wchar_t* file_dialog_selection;
+static int file_dialog_seen;
+
+static BOOL CALLBACK operate_file_dialog(HWND window, LPARAM unused) {
+    wchar_t window_class[16];
+    wchar_t title[64];
+    (void)unused;
+    if (!GetClassNameW(window, window_class, ARRAYSIZE(window_class)) ||
+        lstrcmpW(window_class, L"#32770") != 0) {
+        return TRUE;
+    }
+    if (file_dialog_ticks > 60) {
+        PostMessageW(window, WM_CLOSE, 0, 0);
+        return TRUE;
+    }
+    if (!IsWindowVisible(window) ||
+        !GetWindowTextW(window, title, ARRAYSIZE(title)) ||
+        lstrcmpW(title, file_dialog_title) != 0 || file_dialog_seen) {
+        return TRUE;
+    }
+    const int command = file_dialog_selection ? IDOK : IDCANCEL;
+    HWND button = GetDlgItem(window, command);
+    if (button != NULL) {
+        if (file_dialog_selection) {
+            SendMessageW(window, CDM_SETCONTROLTEXT, edt1,
+                         (LPARAM)file_dialog_selection);
+        }
+        file_dialog_seen =
+            PostMessageW(window, WM_COMMAND, MAKEWPARAM(command, BN_CLICKED),
+                         (LPARAM)button);
+    }
+    return TRUE;
+}
+
+static VOID CALLBACK poll_file_dialog(HWND hwnd, UINT message, UINT_PTR id,
+                                      DWORD time) {
+    (void)hwnd;
+    (void)message;
+    (void)id;
+    (void)time;
+    ++file_dialog_ticks;
+    EnumThreadWindows(GetCurrentThreadId(), operate_file_dialog, 0);
+}
+
+static HRESULT show_file(IDispatch* control, DISPID member,
+                         const wchar_t* selection, const wchar_t* id) {
+    DISPPARAMS args = {NULL, NULL, 0, 0};
+    EXCEPINFO error = {0};
+    file_dialog_ticks = 0;
+    file_dialog_selection = selection;
+    file_dialog_seen = 0;
+    UINT_PTR timer = SetTimer(NULL, 0, 50, poll_file_dialog);
+    if (timer == 0) {
+        wfc_check_fail("cannot observe the native file dialog for", id);
+    }
+    HRESULT hr =
+        control->lpVtbl->Invoke(control, member, &IID_NULL, 0, DISPATCH_METHOD,
+                                &args, NULL, &error, NULL);
+    KillTimer(NULL, timer);
+    file_dialog_selection = NULL;
+    if (!file_dialog_seen) {
+        wfc_check_fail("could not operate the native file dialog for", id);
+    }
+    SysFreeString(error.bstrDescription);
+    SysFreeString(error.bstrSource);
+    SysFreeString(error.bstrHelpFile);
+    return hr == DISP_E_EXCEPTION ? error.scode : hr;
+}
+
+static HRESULT put_text(IDispatch* control, DISPID id, const wchar_t* text) {
+    DISPID named = DISPID_PROPERTYPUT;
+    EXCEPINFO error = {0};
+    VARIANT input;
+    DISPPARAMS args = {&input, &named, 1, 1};
+    VariantInit(&input);
+    input.vt = VT_BSTR;
+    input.bstrVal = SysAllocString(text);
+    if (!input.bstrVal) {
+        return E_OUTOFMEMORY;
+    }
+    HRESULT hr =
+        control->lpVtbl->Invoke(control, id, &IID_NULL, 0, DISPATCH_PROPERTYPUT,
+                                &args, NULL, &error, NULL);
+    VariantClear(&input);
+    SysFreeString(error.bstrDescription);
+    SysFreeString(error.bstrSource);
+    SysFreeString(error.bstrHelpFile);
+    return hr == DISP_E_EXCEPTION ? error.scode : hr;
+}
+
+static void expect_text(IDispatch* control, DISPID id, const wchar_t* text,
+                        const wchar_t* clsid_text) {
+    VARIANT result;
+    DISPPARAMS args = {NULL, NULL, 0, 0};
+    VariantInit(&result);
+    if (control->lpVtbl->Invoke(control, id, &IID_NULL, 0, DISPATCH_PROPERTYGET,
+                                &args, &result, NULL, NULL) != S_OK ||
+        result.vt != VT_BSTR || !result.bstrVal ||
+        lstrcmpW(result.bstrVal, text) != 0) {
+        fwprintf(stderr, L"Property %ld expected [%ls], got [%ls] (VT %u)\n",
+                 id, text,
+                 result.vt == VT_BSTR && result.bstrVal ? result.bstrVal : L"",
+                 (unsigned)result.vt);
+        wfc_check_fail("unexpected file dialog property for", clsid_text);
+    }
+    VariantClear(&result);
+}
+
+static void check_file_dialogs(IDispatch* control, const wchar_t* clsid_text) {
+    wchar_t directory[MAX_PATH];
+    wchar_t existing[MAX_PATH];
+    wchar_t save_as[MAX_PATH];
+    wchar_t saved[MAX_PATH];
+    const DWORD length = GetTempPathW(ARRAYSIZE(directory), directory);
+    if (length == 0 || length >= ARRAYSIZE(directory) ||
+        !GetTempFileNameW(directory, L"wfc", 0, existing) ||
+        FAILED(OleInitialize(NULL))) {
+        wfc_check_fail("cannot prepare file dialog fixture for", clsid_text);
+    }
+    const wchar_t* extension = wcsrchr(existing, L'.');
+    if (extension == NULL ||
+        swprintf_s(save_as, ARRAYSIZE(save_as), L"%.*ls-\x00e9",
+                   (int)(extension - existing), existing) < 0 ||
+        swprintf_s(saved, ARRAYSIZE(saved), L"%ls.wfc", save_as) < 0) {
+        wfc_check_fail("cannot prepare a Save As name for", clsid_text);
+    }
+
+    expect_text(control, 29, L"", clsid_text);
+    if (put_long(control, 27, MAX_PATH) != S_OK ||
+        put_long(control, 23, 2) != S_OK ||
+        put_long(control, 7,
+                 OFN_NOCHANGEDIR | OFN_HIDEREADONLY | OFN_EXPLORER) != S_OK ||
+        put_text(control, 2, file_dialog_title) != S_OK ||
+        put_text(control, 3, L"WFC files|*.wfc|All files|*.*") != S_OK ||
+        put_text(control, 4, L"wfc") != S_OK ||
+        put_text(control, 5, directory) != S_OK ||
+        put_text(control, 29, L"ignored") != (HRESULT)0x800a017fUL ||
+        put_text(control, 1, existing) != S_OK ||
+        show_file(control, 30, existing, clsid_text) != S_OK) {
+        wfc_check_fail("ShowOpen did not accept the fixture file for",
+                       clsid_text);
+    }
+    expect_text(control, 1, existing, clsid_text);
+    expect_text(control, 29, wcsrchr(existing, L'\\') + 1, clsid_text);
+    if (put_text(control, 1, save_as) != S_OK) {
+        wfc_check_fail("could not set an initial Save As name for", clsid_text);
+    }
+    expect_text(control, 29, wcsrchr(existing, L'\\') + 1, clsid_text);
+    if (show_file(control, 31, save_as, clsid_text) != S_OK) {
+        wfc_check_fail("ShowSave did not accept a name for", clsid_text);
+    }
+    expect_text(control, 1, saved, clsid_text);
+    expect_text(control, 29, wcsrchr(saved, L'\\') + 1, clsid_text);
+    if (put_long(control, 18, VARIANT_FALSE) != S_OK ||
+        show_file(control, 30, NULL, clsid_text) != S_OK ||
+        put_long(control, 18, VARIANT_TRUE) != S_OK ||
+        show_file(control, 30, NULL, clsid_text) != (HRESULT)0x800a7ff3UL) {
+        wfc_check_fail("ShowOpen cancellation differs for", clsid_text);
+    }
+    expect_text(control, 1, saved, clsid_text);
+    expect_text(control, 29, wcsrchr(saved, L'\\') + 1, clsid_text);
+    if (GetFileAttributesW(saved) != INVALID_FILE_ATTRIBUTES) {
+        wfc_check_fail("ShowSave unexpectedly created a file for", clsid_text);
+    }
+    DeleteFileW(existing);
+    OleUninitialize();
+}
+
 /* Cases from WFC's control-probe-3/vb6-reference.txt. Test the captured
  * dispatch IDs directly so a client can call them without name lookup. */
 static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
@@ -330,6 +501,7 @@ static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
     }
     check_font_size(control, clsid_text);
     check_color(control, clsid_text);
+    check_file_dialogs(control, clsid_text);
     control->lpVtbl->Release(control);
     factory->lpVtbl->Release(factory);
     FreeLibrary(dll);
