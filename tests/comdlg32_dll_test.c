@@ -524,6 +524,35 @@ static void check_file_dialogs(IDispatch* control, const wchar_t* clsid_text) {
 
 /* Cases from WFC's control-probe-3/vb6-reference.txt. Test the captured
  * dispatch IDs directly so a client can call them without name lookup. */
+/* FontName keeps the name of an installed font. Another name changes nothing,
+ * without an error; the empty name clears it. */
+static void check_font_name(IDispatch* control, const wchar_t* clsid_text) {
+    static const struct {
+        const wchar_t* put;
+        const wchar_t* kept;
+    } cases[] = {
+        {L"no such font", L""},
+        {L"Arial", L"Arial"},
+        {L"no such font", L"Arial"},
+        {L"arial", L"arial"},
+        {L"", L""},
+    };
+    OLECHAR* names[1];
+    DISPID id = 0;
+    size_t i;
+    names[0] = (OLECHAR*)L"FontName";
+    if (control->lpVtbl->GetIDsOfNames(control, &IID_NULL, names, 1, 0, &id) !=
+        S_OK) {
+        wfc_check_fail("no FontName in", clsid_text);
+    }
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        if (put_text(control, id, cases[i].put) != S_OK) {
+            wfc_check_fail("FontName raised an error for", clsid_text);
+        }
+        expect_text(control, id, cases[i].kept, clsid_text);
+    }
+}
+
 static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
     typedef HRESULT(__stdcall * get_class_object)(REFCLSID, REFIID, void**);
     static const struct {
@@ -612,6 +641,7 @@ static void check_properties(const wchar_t* path, const wchar_t* clsid_text) {
     check_font_size(control, clsid_text);
     check_color(control, clsid_text);
     check_file_dialogs(control, clsid_text);
+    check_font_name(control, clsid_text);
     control->lpVtbl->Release(control);
     factory->lpVtbl->Release(factory);
     FreeLibrary(dll);

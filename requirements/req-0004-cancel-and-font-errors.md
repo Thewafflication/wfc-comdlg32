@@ -25,6 +25,8 @@ the evaluator is checked in WFC.
    user cancelling; no other answer (`cancelled`, a path, the empty text)
    shall.
 4. A cancelled dialog shall leave the properties of the control unchanged.
+5. `FontName` shall take an empty name or the name of an installed font, in
+   any letter case; another name shall leave it unchanged without an error.
 
 ## Rationale
 
@@ -35,9 +37,9 @@ failure.
 
 **Method:** Test
 
-**References:** `TC-0003`, `TC-0004`
+**References:** `TC-0001`, `TC-0003`, `TC-0004`
 
-`TC-0003` checks items 1 to 3; `TC-0004` shows items 3 and 4 through a form (a
+`TC-0001` checks item 5 through COM; `TC-0003` checks items 1 to 3; `TC-0004` shows items 3 and 4 through a form (a
 cancelled colour dialog keeps its colour).
 
 ## Relationships

@@ -10,6 +10,7 @@
 
 #include <wfc/comdlg32/comdlg32.hpp>
 #include <wfc/comdlg32/dialogs.hpp>
+#include <wfc/comdlg32/fonts.hpp>
 #include <wfc/ocx/class_factory.hpp>
 #include <wfc/ocx/registration.hpp>
 #include "registration_info.hpp"
@@ -68,6 +69,13 @@ public:
             if (FAILED(hr)) {
                 *error = hr == DISP_E_OVERFLOW ? 6 : 13;
                 return E_FAIL;
+            }
+            if (member == "fontname" &&
+                !wfc::comdlg32::font_name_accepted(
+                    std::wstring(text.bstrVal ? text.bstrVal : L"",
+                                 SysStringLen(text.bstrVal)))) {
+                VariantClear(&text);
+                return S_OK;  // FontName stays as it was
             }
             try {
                 field->value.assign(text.bstrVal ? text.bstrVal : L"",
@@ -382,13 +390,14 @@ private:
         return nullptr;
     }
 
-    std::array<TextProperty, 6> file_text_{{
+    std::array<TextProperty, 7> file_text_{{
         {"filename", {}},
         {"dialogtitle", {}},
         {"filter", {}},
         {"defaultext", {}},
         {"initdir", {}},
         {"filetitle", {}},
+        {"fontname", {}},
     }};
     float font_size_ = 8.0F;
     OLE_COLOR color_ = 0;

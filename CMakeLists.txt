@@ -71,7 +71,7 @@ set(
   "wfccomdlg32 version"
 )
 
-set(WFC_COMDLG32_SOURCES src/comdlg32_tables.cpp)
+set(WFC_COMDLG32_SOURCES src/comdlg32_tables.cpp src/fonts.cpp)
 
 if(WFC_COMDLG32_SHARED AND WIN32)
   enable_language(RC)

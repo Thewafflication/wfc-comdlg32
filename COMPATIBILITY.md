@@ -1,6 +1,6 @@
 # wfc-comdlg32: compatibility with comdlg32.ocx
 
-Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.8**.
+Target: **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.9** and the changes since.
 
 Generated from the type library of the installed `COMDLG32.OCX` (6.00.8169),
 retained in WFC as `evidence/reference/comdlg32-1.2-type-library.json`.
@@ -26,7 +26,7 @@ status is tracked in WFC until the behaviour moves into this library (see the
 | --- | --- | --- |
 | ProgID and class id | `WFC.MSComDlg.CommonDialog`, `{CF6A2C7A-4FCB-5C54-9568-046A730724E8}` | `MSComDlg.CommonDialog.1`, `{F9043C85-F6F2-101A-A3C9-08002B2F49FB}` |
 | Selected by | the default | `WFC_REGISTER_MICROSOFT_IDS=1` (the previous server is saved and restored on unregister) |
-| COM creation | `DllGetClassObject` gives a class factory; the object is a table-driven IDispatch (properties stored, methods accepted) | n/a |
+| COM creation | `DllGetClassObject` gives a class factory; the object is an `IDispatch` control with the property rules below and the Open, Save and Color dialogs | n/a |
 
 The standalone DLL accepts the `CommonDialog2` CLSID
 `{8F0F480A-4366-4737-8265-2AD6FDAC8C31}` through `DllGetClassObject`.
@@ -59,14 +59,17 @@ signed VB system color constants.
 
 [modal-reference]: evidence/reference/6.1.98.16-modal-cancellation.txt
 
+`FontName` takes the name of an installed font in any letter case, or an empty
+name. Any other name, also one that Windows substitutes (`Helv`), leaves the
+property as it was, without an error (`control-probe-6` in WFC). The evaluator
+and the COM object share the rule (`src/fonts.cpp`); TC-0001 checks it.
+Without Windows every name is taken.
+
 ## Known gaps
 
 - Font, Help, and Print operations remain open in standalone COM.
 - Old-style multiselect and malformed filters need separate reference
   fixtures.
-- COM-created objects expose the member table, but do not provide the full
-  control behavior of the WFC evaluator; see `src/registration.cpp` and
-  `tests/dll_check.h`.
 
 ## How it is checked
 
