@@ -7,7 +7,7 @@ verify their version and status claims against current evidence.
 
 
 Library: **Common Dialog** (`comdlg32.ocx`), the WFC replacement for `comdlg32.ocx`.
-Current version **0.6.9**, targeting **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**.
+Current version **0.6.10**, targeting **COMDLG32.OCX 6.1.98 (Visual Basic 6.0 SP6)**.
 
 The version stays `0.<target major>.<target minor>` until the library matches
 the Microsoft one functionally; then it takes the Microsoft version. A checked
