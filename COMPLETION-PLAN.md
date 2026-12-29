@@ -1,6 +1,6 @@
 # wfc-comdlg32: compatibility completion plan
 
-**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.10.
+**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.11.
 
 **Reference target:** COMDLG32.OCX 6.1.98.
 
